@@ -55,7 +55,32 @@ canvas.addEventListener("click", (event) => {
 
   const selectedRecipeId = getSelectedConstructionRecipeId();
 
+  //Construction placement
   if (selectedRecipeId != null) {
+    const width = 2;
+    const height = 2;
+
+    const totalColumns = Math.floor(canvas.width / tileSize);
+    const totalRows = Math.floor(canvas.height / tileSize);
+
+    console.log(`Columns: ${totalColumns}, Rows: ${totalRows}`);
+
+    const overlaps = overlapsExistingBuilding(left, top, width, height);
+
+    if (
+      left + width > totalColumns ||
+      top + height > totalRows ||
+      left < 0 ||
+      top < 0
+    ) {
+      console.log("Cannot build here: exceeds map area");
+      return;
+    }
+
+    if (overlaps) {
+      console.log("Cannot build here: another building occupies these tiles");
+      return;
+    }
     console.log(
       `Recipe Id: ${selectedRecipeId}, left/column: ${left}, top/row: ${top}`,
     );
@@ -144,6 +169,26 @@ const rows = Math.ceil(canvas.height / tileSize);
 const terrainMap = createTileMap(rows, columns);
 createHorizontalPath(terrainMap, Math.floor(rows / 2), 0, columns);
 createVerticalPath(terrainMap, 0, Math.floor(columns / 2), rows);
+
+function overlapsExistingBuilding(left, top, width, height) {
+  const newRight = left + width;
+  const newBottom = top + height;
+
+  return drawableBuildings.some((building) => {
+    const existingLeft = building.column;
+    const existingTop = building.row;
+    const existingRight = building.column + building.width;
+    const existingBottom = building.row + building.height;
+
+    // Return true only when all four overlap conditions are met.
+    return (
+      left < existingRight &&
+      newRight > existingLeft &&
+      top < existingBottom &&
+      newBottom > existingTop
+    );
+  });
+}
 
 async function loadBuildings() {
   const data = await fetchGameData();

@@ -48,6 +48,11 @@
   border-radius: 0.5rem;
 }
 
+#construction-menu .btn-outline-light:not(.active):is(:hover, :focus) {
+  background-color: rgba(248, 249, 250, 0.15);
+  color: #f8f9fa;
+}
+
 .maintenance-switch .form-check-input {
   background-image: url("../images/wrench-adjustable-circle.svg");
   background-color: var(--bs-secondary);

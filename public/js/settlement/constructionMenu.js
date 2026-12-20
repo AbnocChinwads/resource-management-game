@@ -22,17 +22,25 @@ export function updateConstructionMenu(data) {
       button.textContent = recipe.name;
       menu.appendChild(button);
       button.addEventListener("click", () => {
-        let clickedConstructionRecipeId = Number(
+        const clickedConstructionRecipeId = Number(
           button.dataset.constructionRecipeId,
         );
         if (selectedConstructionRecipeId === clickedConstructionRecipeId) {
           selectedConstructionRecipeId = null;
         } else {
-          selectedConstructionRecipeId = Number(
-            button.dataset.constructionRecipeId,
-          );
+          selectedConstructionRecipeId = clickedConstructionRecipeId;
         }
         console.log(selectedConstructionRecipeId);
+        const constructionButtons = menu.querySelectorAll(
+          "[data-construction-recipe-id]",
+        );
+
+        constructionButtons.forEach((button) => {
+          const isSelected =
+            Number(button.dataset.constructionRecipeId) ===
+            selectedConstructionRecipeId;
+          button.classList.toggle("active", isSelected);
+        });
       });
     }
 
