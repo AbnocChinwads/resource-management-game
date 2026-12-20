@@ -1,5 +1,7 @@
 import { canStartRecipe } from "../game/recipes.js";
 
+let selectedConstructionRecipeId = null;
+
 export function updateConstructionMenu(data) {
   const menu = document.querySelector("#construction-menu");
 
@@ -7,5 +9,43 @@ export function updateConstructionMenu(data) {
     (recipe) => recipe.recipe_type === "build",
   );
 
-  console.log(buildRecipes);
+  for (const recipe of buildRecipes) {
+    const canStart = canStartRecipe(recipe, data);
+    let button = menu.querySelector(
+      `[data-construction-recipe-id="${recipe.id}"]`,
+    );
+
+    if (!button) {
+      button = document.createElement("button");
+      button.dataset.constructionRecipeId = recipe.id;
+      button.classList.add("btn", "btn-outline-light", "m-1");
+      button.textContent = recipe.name;
+      menu.appendChild(button);
+      button.addEventListener("click", () => {
+        let clickedConstructionRecipeId = Number(
+          button.dataset.constructionRecipeId,
+        );
+        if (selectedConstructionRecipeId === clickedConstructionRecipeId) {
+          selectedConstructionRecipeId = null;
+        } else {
+          selectedConstructionRecipeId = Number(
+            button.dataset.constructionRecipeId,
+          );
+        }
+        console.log(selectedConstructionRecipeId);
+      });
+    }
+
+    if (recipe.hide_until_available && !canStart) {
+      button.style.display = "none";
+    } else {
+      button.style.display = "";
+    }
+
+    button.disabled = !canStart;
+  }
+}
+
+export function getSelectedConstructionRecipeId() {
+  return selectedConstructionRecipeId;
 }

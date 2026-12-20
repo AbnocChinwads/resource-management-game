@@ -19,7 +19,10 @@ import { setupMaintenanceControl } from "../game/buildingMaintenance.js";
 import { initialiseWorkerButtons } from "../game/actions.js";
 import { updatePlayerDisplay } from "../game/playerDisplay.js";
 import { checkAnnouncements } from "../game/announcements.js";
-import { updateConstructionMenu } from "./constructionMenu.js";
+import {
+  updateConstructionMenu,
+  getSelectedConstructionRecipeId,
+} from "./constructionMenu.js";
 
 const canvas = document.querySelector("#town-map");
 const ctx = canvas.getContext("2d");
@@ -49,6 +52,15 @@ canvas.addEventListener("click", (event) => {
   //row
   const y = (event.clientY - rect.top) * (canvas.height / rect.height);
   const top = Math.floor(y / tileSize);
+
+  const selectedRecipeId = getSelectedConstructionRecipeId();
+
+  if (selectedRecipeId != null) {
+    console.log(
+      `Recipe Id: ${selectedRecipeId}, left/column: ${left}, top/row: ${top}`,
+    );
+    return;
+  }
 
   selectedBuildingId = null;
   let selectedBuilding = null;
