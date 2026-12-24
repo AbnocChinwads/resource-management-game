@@ -5,7 +5,9 @@ const router = express.Router();
 // Start a task
 router.post("/", async (req, res) => {
   const playerId = req.playerId;
-  const recipeId = req.body.recipeId;
+  const { recipeId, mapColumn, mapRow } = req.body;
+
+  
 
   try {
     await db.query("BEGIN");
