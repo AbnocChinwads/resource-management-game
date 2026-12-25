@@ -1,4 +1,3 @@
-import { fetchGameData } from "../api/gameData.js";
 import {
   createTileMap,
   createHorizontalPath,
@@ -18,7 +17,6 @@ import {
 import { setupMaintenanceControl } from "../game/buildingMaintenance.js";
 import { initialiseWorkerButtons } from "../game/actions.js";
 import { updatePlayerDisplay } from "../game/playerDisplay.js";
-import { checkAnnouncements } from "../game/announcements.js";
 import {
   updateConstructionMenu,
   getSelectedConstructionRecipeId,
@@ -190,9 +188,7 @@ function overlapsExistingBuilding(left, top, width, height) {
   });
 }
 
-async function loadBuildings() {
-  const data = await fetchGameData();
-
+export async function updateTownMap(data) {
   updatePlayerDisplay(data);
   updateConstructionMenu(data);
 
@@ -245,6 +241,3 @@ function drawMap() {
 }
 
 drawMap();
-loadBuildings();
-checkAnnouncements();
-setInterval(loadBuildings, 3000);
