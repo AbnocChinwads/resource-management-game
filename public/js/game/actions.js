@@ -7,6 +7,27 @@ function showStorageFeedback(message) {
   feedbackEl.classList.remove("d-none");
 }
 
+export async function requestStartTask(recipeId, mapColumn, mapRow) {
+  const res = await fetch("/start-task", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({
+      recipeId,
+      mapColumn,
+      mapRow,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Task request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function requestWorkerChange(buildingId, delta) {
   const res = await fetch("/update-workers", {
     method: "POST",
@@ -148,18 +169,7 @@ export function initialiseGameActions(refreshStats) {
       }
 
       try {
-        const res = await fetch("/start-task", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            recipeId,
-          }),
-        });
-
-        const data = await res.json();
+        const data = await requestStartTask(recipeId);
 
         if (data.success) {
           await refreshStats();

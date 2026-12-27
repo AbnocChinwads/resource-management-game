@@ -15,6 +15,8 @@ export async function completeTask(playerId, taskId) {
       SELECT
         pt.id,
         pt.recipe_id,
+        pt.map_column,
+        pt.map_row,
         r.output_resource_id,
         r.output_amount,
         r.output_building_id
@@ -34,8 +36,13 @@ export async function completeTask(playerId, taskId) {
       throw new Error(`Could Not Complete Task ${taskId}`);
     }
 
-    const { output_resource_id, output_amount, output_building_id } =
-      taskRes.rows[0];
+    const {
+      output_resource_id,
+      output_amount,
+      output_building_id,
+      map_column,
+      map_row,
+    } = taskRes.rows[0];
 
     await db.query(
       `
@@ -75,17 +82,21 @@ export async function completeTask(playerId, taskId) {
         INSERT INTO player_buildings (
           player_id,
           building_id,
-          health
+          health,
+          map_column,
+          map_row
         )
-        SELECT 
+        SELECT
           $1,
           id,
-          max_health
+          max_health,
+          $3,
+          $4
         FROM buildings
         WHERE id = $2
         RETURNING id
         `,
-        [playerId, output_building_id],
+        [playerId, output_building_id, map_column, map_row],
       );
 
       const newBuildingId = insertRes.rows[0].id;
