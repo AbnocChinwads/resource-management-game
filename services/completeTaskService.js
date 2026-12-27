@@ -1,4 +1,4 @@
-import db from "../db.js";
+import db, { withTransaction } from "../db.js";
 import { addPlayerResource } from "./resourceService.js";
 import {
   canAddPlayerResource,
@@ -7,10 +7,12 @@ import {
 import { establishInitialPopulation } from "./populationService.js";
 
 export async function completeTask(playerId, taskId) {
-  try {
-    await db.query("BEGIN");
-
-    const taskRes = await db.query(
+  return withTransaction(async (client) => {
+    await client.query("SELECT id FROM players WHERE id = $1 FOR UPDATE", [
+      playerId,
+    ]);
+    
+    const taskRes = await client.query(
       `
       SELECT
         pt.id,
@@ -32,7 +34,6 @@ export async function completeTask(playerId, taskId) {
     );
 
     if (taskRes.rows.length === 0) {
-      await db.query("ROLLBACK");
       throw new Error(`Could Not Complete Task ${taskId}`);
     }
 
@@ -44,7 +45,7 @@ export async function completeTask(playerId, taskId) {
       map_row,
     } = taskRes.rows[0];
 
-    await db.query(
+    await client.query(
       `
       UPDATE player_tasks
       SET completed = TRUE
@@ -58,26 +59,31 @@ export async function completeTask(playerId, taskId) {
         playerId,
         output_resource_id,
         output_amount,
+        client,
       );
 
       if (!canStore) {
         const storage = await getStorageForResource(
           playerId,
           output_resource_id,
+          client,
         );
-
-        await db.query("ROLLBACK");
 
         throw new Error(
           `Not Enough Storage: ${storage.storageCategory} storage is full (${storage.used.toFixed(1)}/${storage.capacity})`,
         );
       }
 
-      await addPlayerResource(playerId, output_resource_id, output_amount);
+      await addPlayerResource(
+        playerId,
+        output_resource_id,
+        output_amount,
+        client,
+      );
     }
 
     if (output_building_id) {
-      const insertRes = await db.query(
+      const insertRes = await client.query(
         `
         INSERT INTO player_buildings (
           player_id,
@@ -101,7 +107,7 @@ export async function completeTask(playerId, taskId) {
 
       const newBuildingId = insertRes.rows[0].id;
 
-      const buildingRes = await db.query(
+      const buildingRes = await client.query(
         `
         SELECT
           type,
@@ -121,7 +127,7 @@ export async function completeTask(playerId, taskId) {
         storage_capacity,
       } = buildingRes.rows[0];
       if (storage_capacity > 0 && storage_category) {
-        await db.query(
+        await client.query(
           `
           UPDATE player_storage
           SET capacity = capacity + $1
@@ -132,7 +138,7 @@ export async function completeTask(playerId, taskId) {
       }
 
       if (type === "production" && production_recipe_id) {
-        const recipeRes = await db.query(
+        const recipeRes = await client.query(
           `
           SELECT output_resource_id
           FROM recipes
@@ -144,16 +150,16 @@ export async function completeTask(playerId, taskId) {
         const outputResourceId = recipeRes.rows[0]?.output_resource_id;
 
         if (outputResourceId) {
-          await addPlayerResource(playerId, outputResourceId, 0);
+          await addPlayerResource(playerId, outputResourceId, 0, client);
         }
       }
 
       if (type === "housing") {
-        await establishInitialPopulation(playerId, population_gain);
+        await establishInitialPopulation(playerId, population_gain, client);
       }
 
       if (type === "production") {
-        const workerRes = await db.query(
+        const workerRes = await client.query(
           `
           SELECT
             workers,
@@ -173,7 +179,7 @@ export async function completeTask(playerId, taskId) {
         const availableWorkers = workers - Number(assigned_workers);
 
         if (availableWorkers > 0) {
-          await db.query(
+          await client.query(
             `
             UPDATE player_buildings
             SET workers_assigned = 1
@@ -185,13 +191,8 @@ export async function completeTask(playerId, taskId) {
       }
     }
 
-    await db.query("COMMIT");
-
     return true;
-  } catch (err) {
-    await db.query("ROLLBACK");
-    throw err;
-  }
+  });
 }
 
 export async function completeFinishedTasks(playerId) {

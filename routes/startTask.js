@@ -10,6 +10,10 @@ router.post("/", async (req, res) => {
 
   try {
     await withTransaction(async (client) => {
+      await client.query("SELECT id FROM players WHERE id = $1 FOR UPDATE", [
+        playerId,
+      ]);
+      
       const recipeRes = await client.query(
         "SELECT * FROM recipes WHERE id = $1",
         [recipeId],

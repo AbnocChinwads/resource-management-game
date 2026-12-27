@@ -1,7 +1,11 @@
 import db from "../db.js";
 
-async function ensurePlayerStorage(playerId, storageCategory) {
-  await db.query(
+export async function ensurePlayerStorage(
+  playerId,
+  storageCategory,
+  queryRunner = db,
+) {
+  await queryRunner.query(
     `
     INSERT INTO player_storage (
       player_id,
@@ -21,8 +25,12 @@ async function ensurePlayerStorage(playerId, storageCategory) {
   );
 }
 
-async function getStorageForResource(playerId, resourceTypeId) {
-  const resourceResult = await db.query(
+export async function getStorageForResource(
+  playerId,
+  resourceTypeId,
+  queryRunner = db,
+) {
+  const resourceResult = await queryRunner.query(
     `
     SELECT
       storage_category
@@ -38,9 +46,9 @@ async function getStorageForResource(playerId, resourceTypeId) {
 
   const { storage_category } = resourceResult.rows[0];
 
-  await ensurePlayerStorage(playerId, storage_category);
+  await ensurePlayerStorage(playerId, storage_category, queryRunner);
 
-  const storageResult = await db.query(
+  const storageResult = await queryRunner.query(
     `
     SELECT
       capacity,
@@ -80,7 +88,7 @@ async function getStorageForResource(playerId, resourceTypeId) {
   };
 }
 
-async function getPlayerStorage(playerId, queryRunner = db) {
+export async function getPlayerStorage(playerId, queryRunner = db) {
   const result = await queryRunner.query(
     `
     SELECT
@@ -133,15 +141,17 @@ async function getPlayerStorage(playerId, queryRunner = db) {
   return result.rows;
 }
 
-async function canAddPlayerResource(playerId, resourceTypeId, amount) {
-  const storage = await getStorageForResource(playerId, resourceTypeId);
+export async function canAddPlayerResource(
+  playerId,
+  resourceTypeId,
+  amount,
+  queryRunner = db,
+) {
+  const storage = await getStorageForResource(
+    playerId,
+    resourceTypeId,
+    queryRunner,
+  );
 
   return Number(amount) <= storage.available;
 }
-
-export {
-  ensurePlayerStorage,
-  getStorageForResource,
-  getPlayerStorage,
-  canAddPlayerResource,
-};
