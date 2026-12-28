@@ -9,6 +9,7 @@ import {
   buildingWidth,
   buildingHeight,
 } from "/config/mapConfig.js";
+import { overlapsExistingBuilding } from "./mapPlacement.js";
 import {
   drawTileMap,
   drawBuilding,
@@ -76,6 +77,7 @@ canvas.addEventListener("click", (event) => {
       top,
       buildingWidth,
       buildingHeight,
+      drawableBuildings,
     );
 
     if (overlaps) {
@@ -167,26 +169,6 @@ canvas.height = rows * tileSize;
 const terrainMap = createTileMap(rows, columns);
 createHorizontalPath(terrainMap, Math.floor(rows / 2), 0, columns);
 createVerticalPath(terrainMap, 0, Math.floor(columns / 2), rows);
-
-function overlapsExistingBuilding(left, top, width, height) {
-  const newRight = left + width;
-  const newBottom = top + height;
-
-  return drawableBuildings.some((building) => {
-    const existingLeft = building.column;
-    const existingTop = building.row;
-    const existingRight = building.column + building.width;
-    const existingBottom = building.row + building.height;
-
-    // Return true only when all four overlap conditions are met.
-    return (
-      left < existingRight &&
-      newRight > existingLeft &&
-      top < existingBottom &&
-      newBottom > existingTop
-    );
-  });
-}
 
 export async function updateTownMap(data) {
   updatePlayerDisplay(data);
