@@ -1,5 +1,11 @@
 import express from "express";
 import { withTransaction } from "../db.js";
+import {
+  columns,
+  rows,
+  buildingWidth,
+  buildingHeight,
+} from "../config/mapConfig.js";
 
 const router = express.Router();
 
@@ -13,7 +19,7 @@ router.post("/", async (req, res) => {
       await client.query("SELECT id FROM players WHERE id = $1 FOR UPDATE", [
         playerId,
       ]);
-      
+
       const recipeRes = await client.query(
         "SELECT * FROM recipes WHERE id = $1",
         [recipeId],
@@ -28,6 +34,8 @@ router.post("/", async (req, res) => {
         if (
           !Number.isInteger(mapColumn) ||
           !Number.isInteger(mapRow) ||
+          mapColumn + buildingWidth > columns ||
+          mapRow + buildingHeight > rows ||
           mapColumn < 0 ||
           mapRow < 0
         ) {

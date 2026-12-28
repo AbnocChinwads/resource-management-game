@@ -1,7 +1,6 @@
 import "dotenv/config";
 import "./services/simulationRunnerService.js";
 
-
 import express from "express";
 import path from "path";
 import { appVersion } from "./config/appVersion.js";
@@ -38,8 +37,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static("public"));
 app.use((req, res, next) => {
-    res.locals.appVersion = appVersion;
-    next();
+  res.locals.appVersion = appVersion;
+  next();
+});
+app.get("/config/mapConfig.js", (req, res) => {
+  res.sendFile(path.join(process.cwd(), "config", "mapConfig.js"));
 });
 
 app.get("/health", (req, res) => {
@@ -75,7 +77,7 @@ app.use("/", authRoutes);
 app.use(requireAuth);
 
 // protected routes
-app.use("/dev", requireAdmin , devRoute);
+app.use("/dev", requireAdmin, devRoute);
 app.use("/api/announcements", announcementsRoute);
 
 app.use("/", homeRoute);

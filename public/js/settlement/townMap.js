@@ -4,6 +4,12 @@ import {
   createVerticalPath,
 } from "./terrainMap.js";
 import {
+  columns,
+  rows,
+  buildingWidth,
+  buildingHeight,
+} from "/config/mapConfig.js";
+import {
   drawTileMap,
   drawBuilding,
   drawSelectedBuilding,
@@ -53,21 +59,11 @@ canvas.addEventListener("click", (event) => {
 
   const selectedRecipeId = getSelectedConstructionRecipeId();
 
-  //Construction placement
+  // Construction placement
   if (selectedRecipeId != null) {
-    const width = 2;
-    const height = 2;
-
-    const totalColumns = Math.floor(canvas.width / tileSize);
-    const totalRows = Math.floor(canvas.height / tileSize);
-
-    console.log(`Columns: ${totalColumns}, Rows: ${totalRows}`);
-
-    const overlaps = overlapsExistingBuilding(left, top, width, height);
-
     if (
-      left + width > totalColumns ||
-      top + height > totalRows ||
+      left + buildingWidth > columns ||
+      top + buildingHeight > rows ||
       left < 0 ||
       top < 0
     ) {
@@ -75,10 +71,18 @@ canvas.addEventListener("click", (event) => {
       return;
     }
 
+    const overlaps = overlapsExistingBuilding(
+      left,
+      top,
+      buildingWidth,
+      buildingHeight,
+    );
+
     if (overlaps) {
       console.log("Cannot build here: another building occupies these tiles");
       return;
     }
+
     console.log(
       `Recipe Id: ${selectedRecipeId}, left/column: ${left}, top/row: ${top}`,
     );
@@ -157,12 +161,8 @@ setupMaintenanceControl(
 
 startToolTimer(() => selectedBuildingId);
 
-const bounds = canvas.parentElement.getBoundingClientRect();
-canvas.width = bounds.width;
-canvas.height = bounds.height;
-
-const columns = Math.ceil(canvas.width / tileSize);
-const rows = Math.ceil(canvas.height / tileSize);
+canvas.width = columns * tileSize;
+canvas.height = rows * tileSize;
 
 const terrainMap = createTileMap(rows, columns);
 createHorizontalPath(terrainMap, Math.floor(rows / 2), 0, columns);
@@ -213,8 +213,8 @@ export async function updateTownMap(data) {
 
     const drawableBuilding = {
       ...building,
-      width: 2,
-      height: 2,
+      width: buildingWidth,
+      height: buildingHeight,
       row: 0 + Math.floor(index / 5) * 2,
       column: 5 + (index % 5) * 2,
       colour: "yellow",
