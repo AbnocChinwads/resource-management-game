@@ -22,7 +22,7 @@ import {
   startToolTimer,
 } from "../game/buildingProduction.js";
 import { setupMaintenanceControl } from "../game/buildingMaintenance.js";
-import { initialiseWorkerButtons } from "../game/actions.js";
+import { initialiseWorkerButtons, requestStartTask } from "../game/actions.js";
 import { updatePlayerDisplay } from "../game/playerDisplay.js";
 import {
   updateConstructionMenu,
@@ -47,8 +47,9 @@ const tileTypes = {
   },
 };
 const drawableBuildings = [];
+let drawableConstructionSites = [];
 
-canvas.addEventListener("click", (event) => {
+canvas.addEventListener("click", async (event) => {
   const rect = canvas.getBoundingClientRect();
 
   //column
@@ -77,7 +78,7 @@ canvas.addEventListener("click", (event) => {
       top,
       buildingWidth,
       buildingHeight,
-      drawableBuildings,
+      [...drawableBuildings, ...drawableConstructionSites],
     );
 
     if (overlaps) {
@@ -85,9 +86,18 @@ canvas.addEventListener("click", (event) => {
       return;
     }
 
-    console.log(
-      `Recipe Id: ${selectedRecipeId}, left/column: ${left}, top/row: ${top}`,
-    );
+    try {
+      const data = await requestStartTask(selectedRecipeId, left, top);
+
+      if (data.success) {
+        console.log("Construction Started");
+      } else {
+        console.error(data.error);
+      }
+    } catch (err) {
+      err = data.error;
+      console.log(`Construction request failed: ${err}`);
+    }
     return;
   }
 
@@ -193,12 +203,23 @@ export async function updateTownMap(data) {
       return;
     }
 
+    drawableConstructionSites = data.tasks
+      .filter((task) => task.recipe_type === "build")
+      .map((task) => ({
+        ...task,
+        width: buildingWidth,
+        height: buildingHeight,
+        row: task.map_row,
+        column: task.map_column,
+        colour: "orange",
+      }));
+
     const drawableBuilding = {
       ...building,
       width: buildingWidth,
       height: buildingHeight,
-      row: 0 + Math.floor(index / 5) * 2,
-      column: 5 + (index % 5) * 2,
+      row: building.map_row,
+      column: building.map_column,
       colour: "yellow",
     };
     drawableBuildings.push(drawableBuilding);
@@ -219,6 +240,9 @@ function drawMap() {
     if (selectedBuildingId === building.id) {
       drawSelectedBuilding(ctx, building, tileSize);
     }
+  });
+  drawableConstructionSites.forEach((site) => {
+    drawBuilding(ctx, site, tileSize);
   });
 }
 

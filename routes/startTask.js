@@ -6,6 +6,7 @@ import {
   buildingWidth,
   buildingHeight,
 } from "../config/mapConfig.js";
+import { overlapsExistingBuilding } from "../public/js/settlement/mapPlacement.js";
 
 const router = express.Router();
 
@@ -40,6 +41,44 @@ router.post("/", async (req, res) => {
           mapRow < 0
         ) {
           throw new Error("Invalid Construction Position");
+        }
+        const occupiedRes = await client.query(
+          `
+          SELECT map_column, map_row
+          FROM player_buildings
+          WHERE player_id = $1
+            AND map_column IS NOT NULL
+            AND map_row IS NOT NULL
+
+          UNION ALL
+
+          SELECT map_column, map_row
+          FROM player_tasks
+          WHERE player_id = $1
+            AND completed = FALSE
+            AND map_column IS NOT NULL
+            AND map_row IS NOT NULL
+          `,
+          [playerId],
+        );
+
+        const occupiedBuildings = occupiedRes.rows.map((building) => ({
+          column: building.map_column,
+          row: building.map_row,
+          width: buildingWidth,
+          height: buildingHeight,
+        }));
+
+        if (
+          overlapsExistingBuilding(
+            mapColumn,
+            mapRow,
+            buildingWidth,
+            buildingHeight,
+            occupiedBuildings,
+          )
+        ) {
+          throw new Error("Construction Position Occupied");
         }
       }
 
@@ -91,7 +130,8 @@ router.post("/", async (req, res) => {
     if (
       err.message === "Not Enough Resources" ||
       err.message === "Recipe Not Found" ||
-      err.message === "Invalid Construction Position"
+      err.message === "Invalid Construction Position" ||
+      err.message === "Construction Position Occupied"
     ) {
       return res.json({
         success: false,

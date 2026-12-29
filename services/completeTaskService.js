@@ -198,10 +198,14 @@ export async function completeTask(playerId, taskId) {
 export async function completeFinishedTasks(playerId) {
   const completedTasksRes = await db.query(
     `
-    SELECT id
-    FROM player_tasks
-    WHERE player_id = $1
-    AND completed = FALSE
+    SELECT pt.id
+    FROM player_tasks pt
+    JOIN recipes r ON pt.recipe_id = r.id
+    WHERE pt.player_id = $1
+    AND pt.completed = FALSE
+    AND r.recipe_type = 'build'
+    AND pt.map_column IS NOT NULL
+    AND pt.map_row IS NOT NULL
     AND NOW() >= started_at + duration_seconds * INTERVAL '1 second'
     `,
     [playerId],
