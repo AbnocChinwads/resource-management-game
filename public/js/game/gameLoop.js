@@ -2,7 +2,6 @@ import { fetchGameData } from "/js/api/gameData.js";
 import { checkDiscovery } from "./discovery.js";
 import { checkAnnouncements } from "./announcements.js";
 import { initialiseTownMap, updateTownMap } from "../settlement/townMap.js";
-import { startProgressUpdates } from "./progressBars.js";
 
 async function updateStats() {
   try {
@@ -19,8 +18,6 @@ async function updateStats() {
 }
 
 async function initialiseGame() {
-  startProgressUpdates();
-
   await checkAnnouncements();
 
   initialiseTownMap(updateStats);

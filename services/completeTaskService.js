@@ -5,7 +5,6 @@ import {
   getStorageForResource,
   ensurePlayerStorage,
 } from "./storageService.js";
-import { establishInitialPopulation } from "./populationService.js";
 
 export async function completeTask(playerId, taskId) {
   return withTransaction(async (client) => {
@@ -112,7 +111,6 @@ export async function completeTask(playerId, taskId) {
         `
         SELECT
           type,
-          population_gain,
           production_recipe_id,
           storage_category,
           storage_capacity
@@ -122,7 +120,6 @@ export async function completeTask(playerId, taskId) {
       );
       const {
         type,
-        population_gain,
         production_recipe_id,
         storage_category,
         storage_capacity,
@@ -155,10 +152,6 @@ export async function completeTask(playerId, taskId) {
           await addPlayerResource(playerId, outputResourceId, 0, client);
           await getStorageForResource(playerId, outputResourceId, client);
         }
-      }
-
-      if (type === "housing") {
-        await establishInitialPopulation(playerId, population_gain, client);
       }
 
       if (type === "production") {

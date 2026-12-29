@@ -17,7 +17,6 @@ import accountRoute from "./routes/accounts.js";
 import playerStatsRoute from "./routes/playerStats.js";
 import updateWorkersRoute from "./routes/updateWorkers.js";
 import startRoute from "./routes/startTask.js";
-import completeRoute from "./routes/completeTask.js";
 import buildingMaintenanceRoute from "./routes/updateMaintenance.js";
 import updateToolPolicyRoute from "./routes/updateToolPolicy.js";
 
@@ -85,7 +84,6 @@ app.use("/", accountRoute);
 app.use("/api/player-stats", playerStatsRoute);
 app.use("/update-workers", updateWorkersRoute);
 app.use("/start-task", startRoute);
-app.use("/complete-task", completeRoute);
 app.use("/update-maintenance", buildingMaintenanceRoute);
 app.use("/update-tool-policy", updateToolPolicyRoute);
 app.use("/feedback", feedbackRoutes);
