@@ -3,6 +3,7 @@ import { addPlayerResource } from "./resourceService.js";
 import {
   canAddPlayerResource,
   getStorageForResource,
+  ensurePlayerStorage,
 } from "./storageService.js";
 import { establishInitialPopulation } from "./populationService.js";
 
@@ -11,7 +12,7 @@ export async function completeTask(playerId, taskId) {
     await client.query("SELECT id FROM players WHERE id = $1 FOR UPDATE", [
       playerId,
     ]);
-    
+
     const taskRes = await client.query(
       `
       SELECT
@@ -127,6 +128,7 @@ export async function completeTask(playerId, taskId) {
         storage_capacity,
       } = buildingRes.rows[0];
       if (storage_capacity > 0 && storage_category) {
+        await ensurePlayerStorage(playerId, storage_category, client);
         await client.query(
           `
           UPDATE player_storage
@@ -151,6 +153,7 @@ export async function completeTask(playerId, taskId) {
 
         if (outputResourceId) {
           await addPlayerResource(playerId, outputResourceId, 0, client);
+          await getStorageForResource(playerId, outputResourceId, client);
         }
       }
 

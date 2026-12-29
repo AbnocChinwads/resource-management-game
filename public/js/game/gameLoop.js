@@ -1,8 +1,7 @@
 import { fetchGameData } from "/js/api/gameData.js";
-import { initialiseGameActions } from "./actions.js";
 import { checkDiscovery } from "./discovery.js";
 import { checkAnnouncements } from "./announcements.js";
-import { updateTownMap } from "../settlement/townMap.js";
+import { initialiseTownMap, updateTownMap } from "../settlement/townMap.js";
 import { startProgressUpdates } from "./progressBars.js";
 
 async function updateStats() {
@@ -12,7 +11,7 @@ async function updateStats() {
     const discoveryChanged = checkDiscovery(data);
 
     const updatedData = discoveryChanged ? await fetchGameData() : data;
-    
+
     updateTownMap(updatedData);
   } catch (err) {
     console.error("Stats update error:", err);
@@ -24,7 +23,7 @@ async function initialiseGame() {
 
   await checkAnnouncements();
 
-  initialiseGameActions(updateStats);
+  initialiseTownMap(updateStats);
 
   await updateStats();
 

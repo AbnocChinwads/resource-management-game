@@ -49,72 +49,78 @@ const tileTypes = {
 const drawableBuildings = [];
 let drawableConstructionSites = [];
 
-canvas.addEventListener("click", async (event) => {
-  const rect = canvas.getBoundingClientRect();
+export function initialiseTownMap(refreshStats) {
+  canvas.addEventListener("click", async (event) => {
+    const rect = canvas.getBoundingClientRect();
 
-  //column
-  const x = (event.clientX - rect.left) * (canvas.width / rect.width);
-  const left = Math.floor(x / tileSize);
-  //row
-  const y = (event.clientY - rect.top) * (canvas.height / rect.height);
-  const top = Math.floor(y / tileSize);
+    //column
+    const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+    const left = Math.floor(x / tileSize);
+    //row
+    const y = (event.clientY - rect.top) * (canvas.height / rect.height);
+    const top = Math.floor(y / tileSize);
 
-  const selectedRecipeId = getSelectedConstructionRecipeId();
+    const selectedRecipeId = getSelectedConstructionRecipeId();
 
-  // Construction placement
-  if (selectedRecipeId != null) {
-    if (
-      left + buildingWidth > columns ||
-      top + buildingHeight > rows ||
-      left < 0 ||
-      top < 0
-    ) {
-      console.log("Cannot build here: exceeds map area");
+    // Construction placement
+    if (selectedRecipeId != null) {
+      if (
+        left + buildingWidth > columns ||
+        top + buildingHeight > rows ||
+        left < 0 ||
+        top < 0
+      ) {
+        console.log("Cannot build here: exceeds map area");
+        return;
+      }
+
+      const overlaps = overlapsExistingBuilding(
+        left,
+        top,
+        buildingWidth,
+        buildingHeight,
+        [...drawableBuildings, ...drawableConstructionSites],
+      );
+
+      if (overlaps) {
+        console.log("Cannot build here: another building occupies these tiles");
+        return;
+      }
+
+      try {
+        const data = await requestStartTask(selectedRecipeId, left, top);
+
+        if (data.success) {
+          console.log("Construction Started");
+          await refreshStats();
+        } else {
+          console.error(data.error);
+        }
+      } catch (err) {
+        err = data.error;
+        console.log(`Construction request failed: ${err}`);
+      }
       return;
     }
 
-    const overlaps = overlapsExistingBuilding(
-      left,
-      top,
-      buildingWidth,
-      buildingHeight,
-      [...drawableBuildings, ...drawableConstructionSites],
-    );
+    selectedBuildingId = null;
+    let selectedBuilding = null;
 
-    if (overlaps) {
-      console.log("Cannot build here: another building occupies these tiles");
-      return;
-    }
-
-    try {
-      const data = await requestStartTask(selectedRecipeId, left, top);
-
-      if (data.success) {
-        console.log("Construction Started");
-      } else {
-        console.error(data.error);
+    drawableBuildings.forEach((building) => {
+      if (top >= building.row && top < building.row + building.height) {
+        if (
+          left >= building.column &&
+          left < building.column + building.width
+        ) {
+          selectedBuildingId = building.id;
+          selectedBuilding = building;
+        }
       }
-    } catch (err) {
-      err = data.error;
-      console.log(`Construction request failed: ${err}`);
-    }
-    return;
-  }
-
-  selectedBuildingId = null;
-  let selectedBuilding = null;
-
-  drawableBuildings.forEach((building) => {
-    if (top >= building.row && top < building.row + building.height) {
-      if (left >= building.column && left < building.column + building.width) {
-        selectedBuildingId = building.id;
-        selectedBuilding = building;
-      }
-    }
+    });
+    updateBuildingInfo(selectedBuilding, maintenanceAvailable);
+    drawMap();
   });
-  updateBuildingInfo(selectedBuilding, maintenanceAvailable);
-  drawMap();
-});
+}
 
 initialiseWorkerButtons(
   () => selectedBuildingId,
@@ -191,7 +197,18 @@ export async function updateTownMap(data) {
       building.type === "maintenance" && Number(building.health) > 0,
   );
 
-  buildings.forEach((building, index) => {
+  drawableConstructionSites = data.tasks
+    .filter((task) => task.recipe_type === "build")
+    .map((task) => ({
+      ...task,
+      width: buildingWidth,
+      height: buildingHeight,
+      row: task.map_row,
+      column: task.map_column,
+      colour: "orange",
+    }));
+
+  buildings.forEach((building) => {
     updateToolTimer(building);
     const existingBuilding = drawableBuildings.find((drawable) => {
       return drawable.id === building.id;
@@ -202,17 +219,6 @@ export async function updateTownMap(data) {
 
       return;
     }
-
-    drawableConstructionSites = data.tasks
-      .filter((task) => task.recipe_type === "build")
-      .map((task) => ({
-        ...task,
-        width: buildingWidth,
-        height: buildingHeight,
-        row: task.map_row,
-        column: task.map_column,
-        colour: "orange",
-      }));
 
     const drawableBuilding = {
       ...building,

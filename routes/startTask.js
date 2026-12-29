@@ -31,55 +31,57 @@ router.post("/", async (req, res) => {
         throw new Error("Recipe Not Found");
       }
 
-      if (recipe.recipe_type === "build") {
-        if (
-          !Number.isInteger(mapColumn) ||
-          !Number.isInteger(mapRow) ||
-          mapColumn + buildingWidth > columns ||
-          mapRow + buildingHeight > rows ||
-          mapColumn < 0 ||
-          mapRow < 0
-        ) {
-          throw new Error("Invalid Construction Position");
-        }
-        const occupiedRes = await client.query(
-          `
-          SELECT map_column, map_row
-          FROM player_buildings
-          WHERE player_id = $1
-            AND map_column IS NOT NULL
-            AND map_row IS NOT NULL
+      if (recipe.recipe_type !== "build") {
+        throw new Error("Only construction tasks can be started");
+      }
 
-          UNION ALL
+      if (
+        !Number.isInteger(mapColumn) ||
+        !Number.isInteger(mapRow) ||
+        mapColumn + buildingWidth > columns ||
+        mapRow + buildingHeight > rows ||
+        mapColumn < 0 ||
+        mapRow < 0
+      ) {
+        throw new Error("Invalid Construction Position");
+      }
+      const occupiedRes = await client.query(
+        `
+        SELECT map_column, map_row
+        FROM player_buildings
+        WHERE player_id = $1
+          AND map_column IS NOT NULL
+          AND map_row IS NOT NULL
 
-          SELECT map_column, map_row
-          FROM player_tasks
-          WHERE player_id = $1
-            AND completed = FALSE
-            AND map_column IS NOT NULL
-            AND map_row IS NOT NULL
-          `,
-          [playerId],
-        );
+        UNION ALL
 
-        const occupiedBuildings = occupiedRes.rows.map((building) => ({
-          column: building.map_column,
-          row: building.map_row,
-          width: buildingWidth,
-          height: buildingHeight,
-        }));
+        SELECT map_column, map_row
+        FROM player_tasks
+        WHERE player_id = $1
+          AND completed = FALSE
+          AND map_column IS NOT NULL
+          AND map_row IS NOT NULL
+        `,
+        [playerId],
+      );
 
-        if (
-          overlapsExistingBuilding(
-            mapColumn,
-            mapRow,
-            buildingWidth,
-            buildingHeight,
-            occupiedBuildings,
-          )
-        ) {
-          throw new Error("Construction Position Occupied");
-        }
+      const occupiedBuildings = occupiedRes.rows.map((building) => ({
+        column: building.map_column,
+        row: building.map_row,
+        width: buildingWidth,
+        height: buildingHeight,
+      }));
+
+      if (
+        overlapsExistingBuilding(
+          mapColumn,
+          mapRow,
+          buildingWidth,
+          buildingHeight,
+          occupiedBuildings,
+        )
+      ) {
+        throw new Error("Construction Position Occupied");
       }
 
       // Check inputs
@@ -108,8 +110,6 @@ router.post("/", async (req, res) => {
       }
 
       const durationSeconds = recipe.craft_time_seconds;
-      const buildColumn = recipe.recipe_type === "build" ? mapColumn : null;
-      const buildRow = recipe.recipe_type === "build" ? mapRow : null;
 
       await client.query(
         `INSERT INTO player_tasks (
@@ -121,7 +121,7 @@ router.post("/", async (req, res) => {
         map_column,
         map_row)
         VALUES ($1, $2, NOW(), FALSE, $3, $4, $5)`,
-        [playerId, recipeId, durationSeconds, buildColumn, buildRow],
+        [playerId, recipeId, durationSeconds, mapColumn, mapRow],
       );
     });
 
@@ -131,7 +131,8 @@ router.post("/", async (req, res) => {
       err.message === "Not Enough Resources" ||
       err.message === "Recipe Not Found" ||
       err.message === "Invalid Construction Position" ||
-      err.message === "Construction Position Occupied"
+      err.message === "Construction Position Occupied" ||
+      err.messaage === "Only construction tasks can be started"
     ) {
       return res.json({
         success: false,
