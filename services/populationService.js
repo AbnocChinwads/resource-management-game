@@ -1,7 +1,11 @@
 import db from "../db.js";
 
-export async function establishInitialPopulation(playerId, populationGain) {
-  await db.query(
+export async function establishInitialPopulation(
+  playerId,
+  populationGain,
+  queryRunner = db,
+) {
+  await queryRunner.query(
     `
     UPDATE players
     SET

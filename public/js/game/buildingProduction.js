@@ -85,18 +85,19 @@ export function updateProductionConsumptionElement(element, building) {
   element.innerHTML = productionHtml + consumptionHtml;
 }
 
-export function setupToolPolicyControl(row, building) {
-  const toolPolicySelect = row.querySelector(
-    `#building-${building.id}-tool-policy`,
-  );
+export function setupToolPolicyControl(
+  select,
+  getBuildingId,
+  onToolPolicyChanged,
+) {
+  if (!select) return;
 
-  if (!toolPolicySelect) return;
+  select.addEventListener("change", async () => {
+    const buildingId = getBuildingId();
 
-  toolPolicySelect.addEventListener("change", async (event) => {
-    const select = event.target;
+    if (buildingId === null) return;
 
     const previousPolicy = select.dataset.currentPolicy ?? "none";
-
     const toolPolicy = select.value;
 
     try {
@@ -107,64 +108,65 @@ export function setupToolPolicyControl(row, building) {
         },
         credentials: "include",
         body: JSON.stringify({
-          buildingId: building.id,
+          buildingId,
           toolPolicy,
         }),
       });
 
       const data = await res.json();
 
-      if (!data.success) {
+      if (data.success) {
+        onToolPolicyChanged(buildingId, data.toolPolicy);
+      } else if (getBuildingId() === buildingId) {
         select.value = previousPolicy;
-        return;
       }
-
-      select.dataset.currentPolicy = data.toolPolicy;
     } catch (err) {
       console.error("Tool policy update error:", err);
-      select.value = previousPolicy;
+
+      if (getBuildingId() === buildingId) {
+        select.value = previousPolicy;
+      }
     }
   });
 }
 
-export function updateToolPolicyControl(row, building) {
-  const toolPolicySelect = row.querySelector(
-    `#building-${building.id}-tool-policy`,
-  );
-
-  if (!toolPolicySelect) return;
+export function updateToolPolicyControl(select, building) {
+  if (!select) {
+    return;
+  }
 
   const toolPolicy = building.tool_policy ?? "none";
 
-  toolPolicySelect.value = toolPolicy;
-  toolPolicySelect.dataset.currentPolicy = toolPolicy;
+  select.value = toolPolicy;
+  select.dataset.currentPolicy = toolPolicy;
 }
 
-export function updateActiveToolBonus(row, building) {
-  const activeToolElement = row.querySelector(
-    `#building-${building.id}-tool-active`,
-  );
-
-  if (!activeToolElement) return;
+export function updateActiveToolBonus(element, building) {
+  if (!element) return;
 
   const activeBonus = Math.round(
     (Number(building.toolEfficiencyMultiplier ?? 1) - 1) * 100,
   );
 
-  activeToolElement.textContent =
+  element.textContent =
     activeBonus > 0 ? `Active bonus: +${activeBonus}%` : "Active bonus: none";
 }
 
-function renderToolTimer(row, buildingId, state) {
-  const timer = row.querySelector(`#building-${buildingId}-tool-timer`);
-
-  const progress = row.querySelector(`#building-${buildingId}-tool-progress`);
-
-  const bar = row.querySelector(`#building-${buildingId}-tool-timer-bar`);
-
-  const text = row.querySelector(`#building-${buildingId}-tool-timer-text`);
+function renderToolTimer(state) {
+  const timer = document.querySelector("#building-tool-timer");
+  const progress = document.querySelector("#building-tool-progress");
+  const bar = document.querySelector("#building-tool-timer-bar");
+  const text = document.querySelector("#building-tool-timer-text");
 
   if (!timer || !progress || !bar || !text) {
+    return;
+  }
+
+  if (!state) {
+    timer.classList.add("d-none");
+    bar.style.width = "0%";
+    progress.setAttribute("aria-valuenow", "0");
+    text.textContent = "";
     return;
   }
 
@@ -191,7 +193,7 @@ function renderToolTimer(row, buildingId, state) {
   text.textContent = formatToolTimer(remaining);
 }
 
-export function updateToolTimer(row, building) {
+export function updateToolTimer(building) {
   const buildingId = Number(building.id);
 
   const serverRemaining = Math.max(
@@ -253,28 +255,26 @@ export function updateToolTimer(row, building) {
     state.duration = duration;
     state.running = running;
   }
-
-  renderToolTimer(row, buildingId, state);
 }
 
-setInterval(() => {
-  for (const [buildingId, state] of toolTimerStates) {
-    const row = document.querySelector(`[data-building-id="${buildingId}"]`);
-
-    if (!row) {
-      toolTimerStates.delete(buildingId);
-
-      continue;
-    }
-
-    if (state.running && state.displayRemaining > 0) {
-      if (state.holdSeconds > 0) {
-        state.holdSeconds -= 1;
-      } else {
-        state.displayRemaining = Math.max(0, state.displayRemaining - 1);
+export function startToolTimer(getSelectedBuildingId) {
+  setInterval(() => {
+    // Update every stored countdown
+    for (const [buildingId, state] of toolTimerStates) {
+      if (state.running && state.displayRemaining > 0) {
+        if (state.holdSeconds > 0) {
+          state.holdSeconds -= 1;
+        } else {
+          state.displayRemaining = Math.max(0, state.displayRemaining - 1);
+        }
       }
     }
 
-    renderToolTimer(row, buildingId, state);
-  }
-}, 1000);
+    // Find the timer belonging to the selected building
+    const selectedBuildingId = getSelectedBuildingId();
+    const selectedState = toolTimerStates.get(selectedBuildingId);
+
+    // Display only that timer
+    renderToolTimer(selectedState);
+  }, 1000);
+}

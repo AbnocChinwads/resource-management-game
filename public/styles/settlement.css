@@ -1,44 +1,95 @@
-#settlement-map {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
+.cover-container {
+  height: 100dvh;
+  min-height: 0 !important;
 }
 
-.settlement-zone {
-  min-height: 250px;
-  padding: 1rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.75rem;
-}
-
-.settlement-zone h2 {
-  font-size: 1.1rem;
-  margin-bottom: 1rem;
-}
-
-.settlement-zone-buildings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: center;
-}
-
-.settlement-building {
-  width: 130px;
-  min-height: 100px;
-  padding: 0.75rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
-
+.cover-container > main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
+}
+/* This is the permanent css for town map display
+
+#town-map-container {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
 }
 
-.settlement-building-icon {
-    font-size: 2.5rem;
-    line-height: 1;
+#town-map {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+*/
+
+#town-map-container {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+#town-map {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  place-self: center;
+}
+
+#building-info {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  z-index: 1;
+  padding: 1rem;
+  background-color: #252525;
+  border: 1px solid #555;
+  border-radius: 0.5rem;
+}
+
+#construction-info {
+  position: static; /* absolute */
+  /*bottom: 1rem;
+  left: 1rem;
+  right: 1rem;*/
+  z-index: 1;
+  padding: 1rem;
+  background-color: #252525;
+  border: 1px solid #555;
+  border-radius: 0.5rem;
+}
+
+#construction-menu .btn-outline-light:not(.active):is(:hover, :focus) {
+  background-color: rgba(248, 249, 250, 0.15);
+  color: #f8f9fa;
+}
+
+.maintenance-switch .form-check-input {
+  background-image: url("../images/wrench-adjustable-circle.svg");
+  background-color: var(--bs-secondary);
+  border: none;
+}
+
+.maintenance-switch .form-check-input:checked {
+  background-image: url("../images/wrench-adjustable-circle.svg");
+  background-color: var(--bs-success);
+}
+
+@media (min-width: 768px) {
+  #building-info {
+    bottom: auto;
+    left: auto;
+    top: 1rem;
+    width: min(20rem, calc(100% - 2rem));
+  }
 }

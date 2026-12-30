@@ -23,6 +23,22 @@ router.get("/login", (req, res) => {
 });
 
 /**
+ * FORGOT PASSWORD
+ */
+
+router.get("/forgot-password", (req, res) => {
+  res.render("forgot-password");
+});
+
+/**
+ * RESET PASSWORD 
+ */
+
+router.get("/reset-password", (req, res) => {
+  res.render("reset-password");
+});
+
+/**
  * REGISTER
  */
 

@@ -1,10 +1,12 @@
-export function setupMaintenanceControl(row, building) {
-  const maintenanceCheckbox = row.querySelector(`#maintenance-${building.id}`);
+export function setupMaintenanceControl(checkbox, getSelectedBuildingId, onMaintenanceChanged) {
+  if (!checkbox) return;
 
-  if (!maintenanceCheckbox) return;
+  checkbox.addEventListener("change", async () => {
+    const buildingId = getSelectedBuildingId();
 
-  maintenanceCheckbox.addEventListener("change", async (event) => {
-    const enabled = event.target.checked;
+    if (buildingId === null) return;
+
+    const enabled = checkbox.checked;
 
     const res = await fetch("/update-maintenance", {
       method: "POST",
@@ -13,25 +15,30 @@ export function setupMaintenanceControl(row, building) {
       },
       credentials: "include",
       body: JSON.stringify({
-        buildingId: building.id,
+        buildingId,
         autoRepair: enabled,
       }),
     });
 
-    await res.json();
+    const data = await res.json();
+
+    if (data.success) {
+      onMaintenanceChanged(buildingId, data.autoRepair);
+    } else if (getSelectedBuildingId() === buildingId) {
+      checkbox.checked = !enabled;
+    }
   });
 }
 
-export function updateMaintenanceControl(row, building, maintenanceAvailable) {
-  const maintenanceControl = row.querySelector("[data-maintenance-control]");
+export function updateMaintenanceControl(
+  section,
+  checkbox,
+  building,
+  maintenanceAvailable,
+) {
+  if (!section || !checkbox) return;
 
-  if (maintenanceControl) {
-    maintenanceControl.classList.toggle("d-none", !maintenanceAvailable);
-  }
+  section.classList.toggle("d-none", !building || !maintenanceAvailable);
 
-  const maintenanceCheckbox = row.querySelector(`#maintenance-${building.id}`);
-
-  if (maintenanceCheckbox) {
-    maintenanceCheckbox.checked = Boolean(building.auto_repair);
-  }
+  checkbox.checked = Boolean(building?.auto_repair);
 }

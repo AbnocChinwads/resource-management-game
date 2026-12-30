@@ -1,29 +1,17 @@
 import express from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { getPlayerStats } from "../services/playerStatsService.js";
-import { getPlayerTasks } from "../services/taskService.js";
+import { initialiseSettlement } from "../services/playerService.js";
 
 const router = express.Router();
 
 router.get("/", requireAuth, async (req, res) => {
-  const playerId = req.playerId;
-
   try {
-    const tasks = await getPlayerTasks(playerId);
+    await initialiseSettlement(req.playerId);
 
-    const playerStats = await getPlayerStats(playerId);
-
-    res.render("index.ejs", {
-      tasks,
-      resources: playerStats.resources,
-      recipes: playerStats.recipes,
-      recipeInputs: playerStats.recipeInputs,
-      buildings: playerStats.buildings,
-      storage: playerStats.storage,
-    });
+    res.render("index.ejs");
   } catch (err) {
-    console.error("Error loading homepage:", err);
-    res.status(500).json({ error: "Server error" });
+    console.error("Settlement initialisation error:", err);
+    res.status(500).send("Unable to load settlement");
   }
 });
 

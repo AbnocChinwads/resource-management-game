@@ -1,7 +1,6 @@
 import "dotenv/config";
 import "./services/simulationRunnerService.js";
 
-
 import express from "express";
 import path from "path";
 import { appVersion } from "./config/appVersion.js";
@@ -18,10 +17,9 @@ import accountRoute from "./routes/accounts.js";
 import playerStatsRoute from "./routes/playerStats.js";
 import updateWorkersRoute from "./routes/updateWorkers.js";
 import startRoute from "./routes/startTask.js";
-import completeRoute from "./routes/completeTask.js";
 import buildingMaintenanceRoute from "./routes/updateMaintenance.js";
 import updateToolPolicyRoute from "./routes/updateToolPolicy.js";
-import settlementRoute from "./routes/settlement.js";
+import pathsRoute from "./routes/paths.js";
 
 import { requireAdmin } from "./middleware/admin.js";
 import devRoute from "./routes/dev.js";
@@ -39,8 +37,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static("public"));
 app.use((req, res, next) => {
-    res.locals.appVersion = appVersion;
-    next();
+  res.locals.appVersion = appVersion;
+  next();
+});
+app.get("/config/mapConfig.js", (req, res) => {
+  res.sendFile(path.join(process.cwd(), "config", "mapConfig.js"));
 });
 
 app.get("/health", (req, res) => {
@@ -76,7 +77,7 @@ app.use("/", authRoutes);
 app.use(requireAuth);
 
 // protected routes
-app.use("/dev", requireAdmin , devRoute);
+app.use("/dev", requireAdmin, devRoute);
 app.use("/api/announcements", announcementsRoute);
 
 app.use("/", homeRoute);
@@ -84,12 +85,11 @@ app.use("/", accountRoute);
 app.use("/api/player-stats", playerStatsRoute);
 app.use("/update-workers", updateWorkersRoute);
 app.use("/start-task", startRoute);
-app.use("/complete-task", completeRoute);
 app.use("/update-maintenance", buildingMaintenanceRoute);
 app.use("/update-tool-policy", updateToolPolicyRoute);
+app.use("/paths", pathsRoute);
 app.use("/feedback", feedbackRoutes);
 app.use("/info", infoRoute);
-app.use("/settlement", settlementRoute);
 
 /* END OF ROUTES */
 

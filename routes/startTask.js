@@ -1,68 +1,165 @@
 import express from "express";
-import db from "../db.js";
+import { withTransaction } from "../db.js";
+import { columns, rows } from "../config/mapConfig.js";
+import {
+  overlapsExistingBuilding,
+  isTerrainBuildable,
+  countNearbyTerrain,
+} from "../public/js/settlement/mapPlacement.js";
+import { createSettlementTerrain } from "../public/js/settlement/terrainMap.js";
+import { getOccupiedMapTiles } from "../services/settlementMapService.js";
+
 const router = express.Router();
+const terrainMap = createSettlementTerrain(rows, columns);
 
 // Start a task
 router.post("/", async (req, res) => {
   const playerId = req.playerId;
-  const recipeId = req.body.recipeId;
+  const { recipeId, mapColumn, mapRow } = req.body;
 
   try {
-    await db.query("BEGIN");
+    await withTransaction(async (client) => {
+      await client.query("SELECT id FROM players WHERE id = $1 FOR UPDATE", [
+        playerId,
+      ]);
 
-    const recipeRes = await db.query("SELECT * FROM recipes WHERE id = $1", [
-      recipeId,
-    ]);
-    const recipe = recipeRes.rows[0];
-
-    // Check inputs
-    const resourceRes = await db.query(
-      "SELECT resource_type_id, amount FROM recipe_inputs WHERE recipe_id = $1",
-      [recipeId],
-    );
-
-    for (const resource of resourceRes.rows) {
-      const playerRes = await db.query(
-        "SELECT amount FROM player_resources WHERE player_id = $1 AND resource_type_id = $2 FOR UPDATE",
-        [playerId, resource.resource_type_id],
+      const recipeRes = await client.query(
+        `
+        SELECT
+          r.*,
+          b.required_terrain,
+          b.terrain_range,
+          b.map_width,
+          b.map_height
+        FROM recipes r
+        LEFT JOIN buildings b ON r.output_building_id = b.id
+        WHERE r.id = $1
+        `,
+        [recipeId],
       );
-      const playerAmount = playerRes.rows[0]?.amount || 0;
-      if (playerAmount < resource.amount) {
-        await db.query("ROLLBACK");
-        return res.json({ success: false, error: "Not Enough Resources" });
+      const recipe = recipeRes.rows[0];
+
+      if (!recipe) {
+        throw new Error("Recipe Not Found");
       }
-    }
 
-    // Deduct resources
-    for (const resource of resourceRes.rows) {
-      await db.query(
-        "UPDATE player_resources SET amount = amount - $1 WHERE player_id = $2 AND resource_type_id = $3",
-        [resource.amount, playerId, resource.resource_type_id],
+      if (recipe.recipe_type !== "build") {
+        throw new Error("Only construction tasks can be started");
+      }
+
+      const width = recipe.map_width;
+      const height = recipe.map_height;
+
+      if (
+        !Number.isInteger(mapColumn) ||
+        !Number.isInteger(mapRow) ||
+        mapColumn + width > columns ||
+        mapRow + height > rows ||
+        mapColumn < 0 ||
+        mapRow < 0
+      ) {
+        throw new Error("Invalid Construction Position");
+      }
+
+      if (!isTerrainBuildable(terrainMap, mapColumn, mapRow, width, height)) {
+        throw new Error("Unsuitable Construction Terrain");
+      }
+
+      if (recipe.required_terrain !== null) {
+        const nearbyTerrain = countNearbyTerrain(
+          terrainMap,
+          mapColumn,
+          mapRow,
+          width,
+          height,
+          recipe.required_terrain,
+          recipe.terrain_range,
+        );
+
+        if (nearbyTerrain === 0) {
+          throw new Error("Required Terrain Not Nearby");
+        }
+      }
+
+      const occupiedBuildings = await getOccupiedMapTiles(playerId, client);
+
+      if (
+        overlapsExistingBuilding(
+          mapColumn,
+          mapRow,
+          width,
+          height,
+          occupiedBuildings,
+        )
+      ) {
+        throw new Error("Construction Position Occupied");
+      }
+
+      // Check inputs
+      const resourceRes = await client.query(
+        "SELECT resource_type_id, amount FROM recipe_inputs WHERE recipe_id = $1",
+        [recipeId],
       );
+
+      for (const resource of resourceRes.rows) {
+        const playerRes = await client.query(
+          "SELECT amount FROM player_resources WHERE player_id = $1 AND resource_type_id = $2 FOR UPDATE",
+          [playerId, resource.resource_type_id],
+        );
+        const playerAmount = playerRes.rows[0]?.amount || 0;
+        if (playerAmount < resource.amount) {
+          throw new Error("Not Enough Resources");
+        }
+      }
+
+      // Deduct resources
+      for (const resource of resourceRes.rows) {
+        await client.query(
+          "UPDATE player_resources SET amount = amount - $1 WHERE player_id = $2 AND resource_type_id = $3",
+          [resource.amount, playerId, resource.resource_type_id],
+        );
+      }
+
+      const durationSeconds = recipe.craft_time_seconds;
+
+      await client.query(
+        `INSERT INTO player_tasks (
+        player_id,
+        recipe_id,
+        started_at,
+        completed,
+        duration_seconds,
+        map_column,
+        map_row)
+        VALUES ($1, $2, NOW(), FALSE, $3, $4, $5)`,
+        [playerId, recipeId, durationSeconds, mapColumn, mapRow],
+      );
+    });
+
+    return res.json({ success: true });
+  } catch (err) {
+    if (
+      err.message === "Not Enough Resources" ||
+      err.message === "Recipe Not Found" ||
+      err.message === "Invalid Construction Position" ||
+      err.message === "Construction Position Occupied" ||
+      err.messaage === "Only construction tasks can be started" ||
+      err.message === "Unsuitable Construction Terrain" ||
+      err.message === "Required Terrain Not Nearby"
+    ) {
+      return res.json({
+        success: false,
+        error: err.message,
+      });
     }
 
-    const durationSeconds = recipe.craft_time_seconds;
-
-    await db.query(
-      `INSERT INTO player_tasks (player_id, recipe_id, started_at, completed, duration_seconds)
-       VALUES ($1, $2, NOW(), FALSE, $3)`,
-      [playerId, recipeId, durationSeconds],
-    );
-
-    await db.query("COMMIT");
-  } catch (err) {
-    await db.query("ROLLBACK");
-    console.error(err);
+    console.error("Start task error:", err);
 
     return res.status(500).json({
       success: false,
       error: "Server error",
     });
   }
-
-  res.json({
-    success: true,
-  });
 });
 
 export default router;

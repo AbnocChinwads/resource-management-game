@@ -1,3 +1,4 @@
+import { expireCookie } from "better-auth/cookies";
 import { Resend } from "resend";
 
 /**
@@ -16,13 +17,19 @@ async function sendEmail({
     html,
     text,
 }) {
-    return resend.emails.send({
+    const {data, error} = await resend.emails.send({
         from: process.env.EMAIL_FROM,
         to,
         subject,
         html,
         text,
     });
+
+    if (error) {
+        throw new Error(`Email request failed: ${error.message}`);
+    }
+
+    return data;
 }
 
 export async function sendWelcomeEmail(email, username) {
@@ -145,4 +152,26 @@ export async function sendChangeEmailConfirmation({
         `,
     });
 
+}
+
+export async function sendPasswordResetEmail({user, url}) {
+    return sendEmail({
+        to: user.email,
+        subject: "Reset Your Password",
+        html: `
+            <h1>Reset Your Password</h1>
+
+            <p>Hello ${user.name},</p>
+
+            <p>
+                Please click the link below to reset your password.
+            </p>
+
+            <p>
+                <a href="${url}">
+                    Reset Your Password
+                </a>
+            </p>
+        `,
+    });
 }
