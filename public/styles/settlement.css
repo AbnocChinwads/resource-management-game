@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
 }
+/* This is the permanent css for town map display
 
 #town-map-container {
   flex: 1;
@@ -24,6 +25,26 @@
   min-height: 0;
 }
 
+*/
+
+#town-map-container {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+#town-map {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  place-self: center;
+}
+
 #building-info {
   position: absolute;
   bottom: 1rem;
@@ -37,10 +58,10 @@
 }
 
 #construction-info {
-  position: absolute;
-  bottom: 1rem;
+  position: static; /* absolute */
+  /*bottom: 1rem;
   left: 1rem;
-  right: 1rem;
+  right: 1rem;*/
   z-index: 1;
   padding: 1rem;
   background-color: #252525;

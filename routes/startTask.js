@@ -6,9 +6,15 @@ import {
   buildingWidth,
   buildingHeight,
 } from "../config/mapConfig.js";
-import { overlapsExistingBuilding } from "../public/js/settlement/mapPlacement.js";
+import {
+  overlapsExistingBuilding,
+  isTerrainBuildable,
+  countNearbyTerrain,
+} from "../public/js/settlement/mapPlacement.js";
+import { createSettlementTerrain } from "../public/js/settlement/terrainMap.js";
 
 const router = express.Router();
+const terrainMap = createSettlementTerrain(rows, columns);
 
 // Start a task
 router.post("/", async (req, res) => {
@@ -22,7 +28,15 @@ router.post("/", async (req, res) => {
       ]);
 
       const recipeRes = await client.query(
-        "SELECT * FROM recipes WHERE id = $1",
+        `
+        SELECT
+          r.*,
+          b.required_terrain,
+          b.terrain_range
+        FROM recipes r
+        LEFT JOIN buildings b ON r.output_building_id = b.id
+        WHERE r.id = $1
+        `,
         [recipeId],
       );
       const recipe = recipeRes.rows[0];
@@ -45,6 +59,35 @@ router.post("/", async (req, res) => {
       ) {
         throw new Error("Invalid Construction Position");
       }
+
+      if (
+        !isTerrainBuildable(
+          terrainMap,
+          mapColumn,
+          mapRow,
+          buildingWidth,
+          buildingHeight,
+        )
+      ) {
+        throw new Error("Unsuitable Construction Terrain");
+      }
+
+      if (recipe.required_terrain !== null) {
+        const nearbyTerrain = countNearbyTerrain(
+          terrainMap,
+          mapColumn,
+          mapRow,
+          buildingWidth,
+          buildingHeight,
+          recipe.required_terrain,
+          recipe.terrain_range,
+        );
+
+        if (nearbyTerrain === 0) {
+          throw new Error("Required Terrain Not Nearby");
+        }
+      }
+
       const occupiedRes = await client.query(
         `
         SELECT map_column, map_row
@@ -132,7 +175,9 @@ router.post("/", async (req, res) => {
       err.message === "Recipe Not Found" ||
       err.message === "Invalid Construction Position" ||
       err.message === "Construction Position Occupied" ||
-      err.messaage === "Only construction tasks can be started"
+      err.messaage === "Only construction tasks can be started" ||
+      err.message === "Unsuitable Construction Terrain" ||
+      err.message === "Required Terrain Not Nearby"
     ) {
       return res.json({
         success: false,

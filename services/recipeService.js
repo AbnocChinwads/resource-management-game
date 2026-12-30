@@ -26,7 +26,9 @@ export async function getRecipes(recipeInputs) {
       b.type AS building_type,
       b.population_gain,
       b.storage_category,
-      b.storage_capacity
+      b.storage_capacity,
+      b.required_terrain,
+      b.terrain_range
     FROM recipes r
     LEFT JOIN buildings b
       ON b.id = r.output_building_id

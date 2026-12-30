@@ -1,16 +1,22 @@
 import { canStartRecipe } from "../game/recipes.js";
 
 let selectedConstructionRecipeId = null;
+let buildRecipes = [];
 
 export function updateConstructionMenu(data) {
   const menu = document.querySelector("#construction-menu");
 
-  const buildRecipes = data.recipes.filter(
+  buildRecipes = data.recipes.filter(
     (recipe) => recipe.recipe_type === "build",
   );
 
   for (const recipe of buildRecipes) {
     const canStart = canStartRecipe(recipe, data);
+
+    if (!canStart && selectedConstructionRecipeId === recipe.id) {
+      selectedConstructionRecipeId = null;
+    }
+
     let button = menu.querySelector(
       `[data-construction-recipe-id="${recipe.id}"]`,
     );
@@ -50,10 +56,17 @@ export function updateConstructionMenu(data) {
       button.style.display = "";
     }
 
+    button.classList.toggle(
+      "active",
+      selectedConstructionRecipeId === recipe.id,
+    );
     button.disabled = !canStart;
   }
 }
 
-export function getSelectedConstructionRecipeId() {
-  return selectedConstructionRecipeId;
+export function getSelectedConstructionRecipe() {
+  return (
+    buildRecipes.find((recipe) => recipe.id === selectedConstructionRecipeId) ??
+    null
+  );
 }

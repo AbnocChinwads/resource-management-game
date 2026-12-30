@@ -1,15 +1,15 @@
-import {
-  createTileMap,
-  createHorizontalPath,
-  createVerticalPath,
-} from "./terrainMap.js";
+import { createSettlementTerrain } from "./terrainMap.js";
 import {
   columns,
   rows,
   buildingWidth,
   buildingHeight,
 } from "/config/mapConfig.js";
-import { overlapsExistingBuilding } from "./mapPlacement.js";
+import {
+  overlapsExistingBuilding,
+  isTerrainBuildable,
+  countNearbyTerrain,
+} from "./mapPlacement.js";
 import {
   drawTileMap,
   drawBuilding,
@@ -26,7 +26,7 @@ import { initialiseWorkerButtons, requestStartTask } from "../game/actions.js";
 import { updatePlayerDisplay } from "../game/playerDisplay.js";
 import {
   updateConstructionMenu,
-  getSelectedConstructionRecipeId,
+  getSelectedConstructionRecipe,
 } from "./constructionMenu.js";
 
 const canvas = document.querySelector("#town-map");
@@ -45,6 +45,14 @@ const tileTypes = {
     name: "Dirt",
     colour: "#BA6742",
   },
+  2: {
+    name: "Forest",
+    colour: "#205C36",
+  },
+  3: {
+    name: "Rock",
+    colour: "#858B90",
+  },
 };
 const drawableBuildings = [];
 let drawableConstructionSites = [];
@@ -60,7 +68,8 @@ export function initialiseTownMap(refreshStats) {
     const y = (event.clientY - rect.top) * (canvas.height / rect.height);
     const top = Math.floor(y / tileSize);
 
-    const selectedRecipeId = getSelectedConstructionRecipeId();
+    const selectedRecipe = getSelectedConstructionRecipe();
+    const selectedRecipeId = selectedRecipe?.id;
 
     // Construction placement
     if (selectedRecipeId != null) {
@@ -72,6 +81,38 @@ export function initialiseTownMap(refreshStats) {
       ) {
         console.log("Cannot build here: exceeds map area");
         return;
+      }
+
+      if (
+        !isTerrainBuildable(
+          terrainMap,
+          left,
+          top,
+          buildingWidth,
+          buildingHeight,
+        )
+      ) {
+        console.log("Cannot build here: unsuitable terrain");
+        return;
+      }
+
+      if (selectedRecipe.required_terrain !== null) {
+        const nearbyTerrain = countNearbyTerrain(
+          terrainMap,
+          left,
+          top,
+          buildingWidth,
+          buildingHeight,
+          selectedRecipe.required_terrain,
+          selectedRecipe.terrain_range,
+        );
+
+        if (nearbyTerrain === 0) {
+          console.log(
+            "Cannot build here: not close enough to suitable terrain",
+          );
+          return;
+        }
       }
 
       const overlaps = overlapsExistingBuilding(
@@ -182,9 +223,7 @@ startToolTimer(() => selectedBuildingId);
 canvas.width = columns * tileSize;
 canvas.height = rows * tileSize;
 
-const terrainMap = createTileMap(rows, columns);
-createHorizontalPath(terrainMap, Math.floor(rows / 2), 0, columns);
-createVerticalPath(terrainMap, 0, Math.floor(columns / 2), rows);
+const terrainMap = createSettlementTerrain(rows, columns);
 
 export async function updateTownMap(data) {
   updatePlayerDisplay(data);
