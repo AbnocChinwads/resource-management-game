@@ -37,6 +37,8 @@ export async function getPlayerBuildings(
     b.population_gain,
     b.storage_category,
     b.storage_capacity,
+    b.map_width,
+    b.map_height,
     r.id AS recipe_id,
     r.output_resource_id,
     r.output_amount,

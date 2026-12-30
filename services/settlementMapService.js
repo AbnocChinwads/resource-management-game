@@ -5,27 +5,33 @@ export async function getOccupiedMapTiles(playerId, queryRunner = db) {
   const occupiedRes = await queryRunner.query(
     `
     SELECT
-        map_column,
-        map_row,
-        $2::integer AS width,
-        $3::integer AS height
-    FROM player_buildings
-    WHERE player_id = $1
-        AND map_column IS NOT NULL
-        AND map_row IS NOT NULL
+      pb.map_column,
+      pb.map_row,
+      b.map_width AS width,
+      b.map_height AS height
+    FROM player_buildings pb
+    JOIN buildings b
+      ON pb.building_id = b.id
+    WHERE pb.player_id = $1
+      AND pb.map_column IS NOT NULL
+      AND pb.map_row IS NOT NULL
 
     UNION ALL
 
     SELECT
-        map_column,
-        map_row,
-        $2::integer,
-        $3::integer
-    FROM player_tasks
-    WHERE player_id = $1
-        AND completed = FALSE
-        AND map_column IS NOT NULL
-        AND map_row IS NOT NULL
+      pt.map_column,
+      pt.map_row,
+      b.map_width AS width,
+      b.map_height AS height
+    FROM player_tasks pt
+    JOIN recipes r
+      ON pt.recipe_id = r.id
+    JOIN buildings b
+      ON r.output_building_id = b.id
+    WHERE pt.player_id = $1
+      AND pt.completed = FALSE
+      AND pt.map_column IS NOT NULL
+      AND pt.map_row IS NOT NULL
 
     UNION ALL
 
@@ -37,7 +43,7 @@ export async function getOccupiedMapTiles(playerId, queryRunner = db) {
     FROM player_paths
     WHERE player_id = $1
     `,
-    [playerId, buildingWidth, buildingHeight],
+    [playerId],
   );
 
   const occupiedBuildings = occupiedRes.rows.map((building) => ({

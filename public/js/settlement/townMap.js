@@ -139,9 +139,12 @@ export function initialiseTownMap(refreshStats) {
 
     // Construction placement
     if (selectedRecipeId != null) {
+      const width = selectedRecipe.map_width;
+      const height = selectedRecipe.map_height;
+
       if (
-        left + buildingWidth > columns ||
-        top + buildingHeight > rows ||
+        left + width > columns ||
+        top + height > rows ||
         left < 0 ||
         top < 0
       ) {
@@ -154,8 +157,8 @@ export function initialiseTownMap(refreshStats) {
           terrainMap,
           left,
           top,
-          buildingWidth,
-          buildingHeight,
+          width,
+          height,
         )
       ) {
         console.log("Cannot build here: unsuitable terrain");
@@ -167,8 +170,8 @@ export function initialiseTownMap(refreshStats) {
           terrainMap,
           left,
           top,
-          buildingWidth,
-          buildingHeight,
+          width,
+          height,
           selectedRecipe.required_terrain,
           selectedRecipe.terrain_range,
         );
@@ -184,8 +187,8 @@ export function initialiseTownMap(refreshStats) {
       const overlaps = overlapsExistingBuilding(
         left,
         top,
-        buildingWidth,
-        buildingHeight,
+        width,
+        height,
         [...drawableBuildings, ...drawableConstructionSites, ...drawablePaths],
       );
 
@@ -313,8 +316,8 @@ export async function updateTownMap(data) {
     .filter((task) => task.recipe_type === "build")
     .map((task) => ({
       ...task,
-      width: buildingWidth,
-      height: buildingHeight,
+      width: task.map_width,
+      height: task.map_height,
       row: task.map_row,
       column: task.map_column,
       colour: "orange",
@@ -334,8 +337,8 @@ export async function updateTownMap(data) {
 
     const drawableBuilding = {
       ...building,
-      width: buildingWidth,
-      height: buildingHeight,
+      width: building.map_width,
+      height: building.map_height,
       row: building.map_row,
       column: building.map_column,
       colour: buildingColours[building.type] ?? "#D0D0D0",

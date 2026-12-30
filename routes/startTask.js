@@ -1,11 +1,6 @@
 import express from "express";
 import { withTransaction } from "../db.js";
-import {
-  columns,
-  rows,
-  buildingWidth,
-  buildingHeight,
-} from "../config/mapConfig.js";
+import { columns, rows } from "../config/mapConfig.js";
 import {
   overlapsExistingBuilding,
   isTerrainBuildable,
@@ -33,7 +28,9 @@ router.post("/", async (req, res) => {
         SELECT
           r.*,
           b.required_terrain,
-          b.terrain_range
+          b.terrain_range,
+          b.map_width,
+          b.map_height
         FROM recipes r
         LEFT JOIN buildings b ON r.output_building_id = b.id
         WHERE r.id = $1
@@ -50,26 +47,21 @@ router.post("/", async (req, res) => {
         throw new Error("Only construction tasks can be started");
       }
 
+      const width = recipe.map_width;
+      const height = recipe.map_height;
+
       if (
         !Number.isInteger(mapColumn) ||
         !Number.isInteger(mapRow) ||
-        mapColumn + buildingWidth > columns ||
-        mapRow + buildingHeight > rows ||
+        mapColumn + width > columns ||
+        mapRow + height > rows ||
         mapColumn < 0 ||
         mapRow < 0
       ) {
         throw new Error("Invalid Construction Position");
       }
 
-      if (
-        !isTerrainBuildable(
-          terrainMap,
-          mapColumn,
-          mapRow,
-          buildingWidth,
-          buildingHeight,
-        )
-      ) {
+      if (!isTerrainBuildable(terrainMap, mapColumn, mapRow, width, height)) {
         throw new Error("Unsuitable Construction Terrain");
       }
 
@@ -78,8 +70,8 @@ router.post("/", async (req, res) => {
           terrainMap,
           mapColumn,
           mapRow,
-          buildingWidth,
-          buildingHeight,
+          width,
+          height,
           recipe.required_terrain,
           recipe.terrain_range,
         );
@@ -95,8 +87,8 @@ router.post("/", async (req, res) => {
         overlapsExistingBuilding(
           mapColumn,
           mapRow,
-          buildingWidth,
-          buildingHeight,
+          width,
+          height,
           occupiedBuildings,
         )
       ) {
