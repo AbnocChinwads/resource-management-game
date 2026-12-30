@@ -35,6 +35,7 @@ const ctx = canvas.getContext("2d");
 
 let selectedBuildingId = null;
 let maintenanceAvailable = false;
+let hoveredTile = null;
 
 const tileSize = 32;
 const tileTypes = {
@@ -66,18 +67,107 @@ const drawableBuildings = [];
 let drawableConstructionSites = [];
 let drawablePaths = [];
 
+function getConstructionPlacementError(left, top, recipe) {
+  const width = recipe.map_width;
+  const height = recipe.map_height;
+
+  if (left + width > columns || top + height > rows || left < 0 || top < 0) {
+    return "Cannot build here: exceeds map area";
+  }
+
+  if (!isTerrainBuildable(terrainMap, left, top, width, height)) {
+    return "Cannot build here: unsuitable terrain";
+  }
+
+  if (recipe.required_terrain !== null) {
+    const nearbyTerrain = countNearbyTerrain(
+      terrainMap,
+      left,
+      top,
+      width,
+      height,
+      recipe.required_terrain,
+      recipe.terrain_range,
+    );
+
+    if (nearbyTerrain === 0) {
+      return "Cannot build here: not close enough to suitable terrain";
+    }
+  }
+
+  const overlaps = overlapsExistingBuilding(left, top, width, height, [
+    ...drawableBuildings,
+    ...drawableConstructionSites,
+    ...drawablePaths,
+  ]);
+
+  if (overlaps) {
+    return "Cannot build here: another building occupies these tiles";
+  }
+
+  return null;
+}
+
+function getMouseTile(event) {
+  const rect = canvas.getBoundingClientRect();
+
+  const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (event.clientY - rect.top) * (canvas.height / rect.height);
+
+  return {
+    left: Math.floor(x / tileSize),
+    top: Math.floor(y / tileSize),
+  };
+}
+
+function drawConstructionPreview() {
+  const recipe = getSelectedConstructionRecipe();
+
+  if (!recipe || !hoveredTile) {
+    return;
+  }
+
+  const { left, top } = hoveredTile;
+
+  const placementError = getConstructionPlacementError(left, top, recipe);
+
+  const preview = {
+    column: left,
+    row: top,
+    width: recipe.map_width,
+    height: recipe.map_height,
+    colour: placementError === null ? "lightgreen" : "red",
+  };
+
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+
+  drawBuilding(ctx, preview, tileSize);
+
+  ctx.restore();
+}
+
 export function initialiseTownMap(refreshStats) {
   initialisePathControls();
 
-  canvas.addEventListener("click", async (event) => {
-    const rect = canvas.getBoundingClientRect();
+  canvas.addEventListener("mousemove", (event) => {
+    const tile = getMouseTile(event);
 
-    //column
-    const x = (event.clientX - rect.left) * (canvas.width / rect.width);
-    const left = Math.floor(x / tileSize);
-    //row
-    const y = (event.clientY - rect.top) * (canvas.height / rect.height);
-    const top = Math.floor(y / tileSize);
+    if (hoveredTile?.left === tile.left && hoveredTile?.top === tile.top) {
+      return;
+    }
+
+    hoveredTile = tile;
+    drawMap();
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    hoveredTile = null;
+    drawMap();
+  });
+
+  canvas.addEventListener("click", async (event) => {
+    const { left, top } = getMouseTile(event);
 
     const selectedRecipe = getSelectedConstructionRecipe();
     const selectedRecipeId = selectedRecipe?.id;
@@ -134,51 +224,14 @@ export function initialiseTownMap(refreshStats) {
 
     // Construction placement
     if (selectedRecipeId != null) {
-      const width = selectedRecipe.map_width;
-      const height = selectedRecipe.map_height;
+      const placementError = getConstructionPlacementError(
+        left,
+        top,
+        selectedRecipe,
+      );
 
-      if (
-        left + width > columns ||
-        top + height > rows ||
-        left < 0 ||
-        top < 0
-      ) {
-        console.log("Cannot build here: exceeds map area");
-        return;
-      }
-
-      if (!isTerrainBuildable(terrainMap, left, top, width, height)) {
-        console.log("Cannot build here: unsuitable terrain");
-        return;
-      }
-
-      if (selectedRecipe.required_terrain !== null) {
-        const nearbyTerrain = countNearbyTerrain(
-          terrainMap,
-          left,
-          top,
-          width,
-          height,
-          selectedRecipe.required_terrain,
-          selectedRecipe.terrain_range,
-        );
-
-        if (nearbyTerrain === 0) {
-          console.log(
-            "Cannot build here: not close enough to suitable terrain",
-          );
-          return;
-        }
-      }
-
-      const overlaps = overlapsExistingBuilding(left, top, width, height, [
-        ...drawableBuildings,
-        ...drawableConstructionSites,
-        ...drawablePaths,
-      ]);
-
-      if (overlaps) {
-        console.log("Cannot build here: another building occupies these tiles");
+      if (placementError !== null) {
+        console.log(placementError);
         return;
       }
 
@@ -353,6 +406,7 @@ function drawMap() {
   drawableConstructionSites.forEach((site) => {
     drawBuilding(ctx, site, tileSize);
   });
+  drawConstructionPreview();
 }
 
 drawMap();
