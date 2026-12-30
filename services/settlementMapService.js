@@ -1,5 +1,4 @@
 import db from "../db.js";
-import { buildingWidth, buildingHeight } from "../config/mapConfig.js";
 
 export async function getOccupiedMapTiles(playerId, queryRunner = db) {
   const occupiedRes = await queryRunner.query(

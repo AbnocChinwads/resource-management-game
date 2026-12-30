@@ -1,10 +1,5 @@
 import { createSettlementTerrain } from "./terrainMap.js";
-import {
-  columns,
-  rows,
-  buildingWidth,
-  buildingHeight,
-} from "/config/mapConfig.js";
+import { columns, rows } from "/config/mapConfig.js";
 import {
   overlapsExistingBuilding,
   isTerrainBuildable,
@@ -152,15 +147,7 @@ export function initialiseTownMap(refreshStats) {
         return;
       }
 
-      if (
-        !isTerrainBuildable(
-          terrainMap,
-          left,
-          top,
-          width,
-          height,
-        )
-      ) {
+      if (!isTerrainBuildable(terrainMap, left, top, width, height)) {
         console.log("Cannot build here: unsuitable terrain");
         return;
       }
@@ -184,13 +171,11 @@ export function initialiseTownMap(refreshStats) {
         }
       }
 
-      const overlaps = overlapsExistingBuilding(
-        left,
-        top,
-        width,
-        height,
-        [...drawableBuildings, ...drawableConstructionSites, ...drawablePaths],
-      );
+      const overlaps = overlapsExistingBuilding(left, top, width, height, [
+        ...drawableBuildings,
+        ...drawableConstructionSites,
+        ...drawablePaths,
+      ]);
 
       if (overlaps) {
         console.log("Cannot build here: another building occupies these tiles");
