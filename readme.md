@@ -1,10 +1,12 @@
 # Resource Management Game
 
-A browser-based resource management simulation built as a personal learning project.
+Players establish a settlement with an initial population and limited
+resources, expanding it through construction, automated production,
+worker management, and careful resource allocation.
 
-The goal is to create a resource management game that I would genuinely enjoy playing while using the project to explore game systems, backend development, database design, simulation, frontend architecture, and long-term project maintenance.
-
-Players begin by manually gathering resources before expanding their settlement through buildings, population growth, worker automation, and automated production systems.
+The settlement is represented by an interactive tile-based map, allowing
+players to plan the layout of their buildings, manage infrastructure,
+and develop interconnected production chains.
 
 ## Play Online
 
@@ -16,32 +18,26 @@ Players begin by manually gathering resources before expanding their settlement 
 
 # Current Version
 
-**Alpha v0.6.3**
+**Alpha v0.7.0**
 
 ---
 
 # Current Features
 
-Players begin with a small settlement and a limited selection of resources and actions.
+Players begin with 10 settlers and an initial supply of wood, stone,
+and wheat.
 
-As the settlement develops, players can:
+As their settlement develops, players can:
 
-- Discover new resources.
-- Unlock new recipes.
-- Gather resources manually.
-- Construct buildings.
-- Increase population.
-- Gain additional workers.
+- Construct buildings on an interactive settlement map.
+- Plan settlement layouts and infrastructure.
+- Discover resources and unlock construction recipes.
 - Assign workers to production buildings.
 - Automate resource production.
-- Balance resource production against consumption.
-- Manage limited storage capacity.
-- Expand production chains.
-- Manage interconnected production requirements.
-
-The intended gameplay loop is centred around gradually reducing manual work while managing the increasingly complex interactions between resources, production, workers, population, food, and storage.
-
-The game is designed around **persistent settlement progression** rather than a traditional map-based strategy system.
+- Manage food consumption and population growth.
+- Balance production, consumption, and storage capacity.
+- Maintain buildings and manage tool usage.
+- Expand interconnected production chains.
 
 <details>
 
@@ -50,7 +46,8 @@ The game is designed around **persistent settlement progression** rather than a 
 - Registration and login
 - Email verification
 - Account detail changes
-- Persistent player data
+- Password recovery and reset
+- Persistent player accounts
 
 </details>
 
@@ -58,23 +55,21 @@ The game is designed around **persistent settlement progression** rather than a 
 
 <summary>Gameplay Systems</summary>
 
-- Manual resource gathering
-- Resource discovery
-- Recipe discovery
-- Building construction
-- Population buildings
+- Persistent settlement progression
+- Resource and recipe discovery
+- Tile-based building construction
+- Individual building footprints
+- Terrain-dependent construction requirements
+- Path placement and removal
+- Automatic construction completion
+- Population buildings and growth
 - Worker assignment
-- Worker automation
-- Automated production
+- Automated resource production
+- Resource storage categories and capacity enforcement
+- Food consumption and starvation
+- Building degradation and maintenance
+- Tool durability and production efficiency
 - Server-side simulation ticks
-- Live resource production and consumption
-- Resource flow tracking
-- Resource storage categories
-- Storage capacity enforcement
-- Food consumption
-- Population growth
-- Persistent settlement state
-- Charcoal production
 
 </details>
 
@@ -82,16 +77,15 @@ The game is designed around **persistent settlement progression** rather than a 
 
 <summary>Interface Systems</summary>
 
-- Live resource updates
-- Live population updates
-- Live building updates
-- Live task updates
-- Live recipe updates
-- Live storage updates
+- Interactive HTML5 Canvas settlement map
+- Colour-coded building categories
+- Building identification labels
+- Construction menu
+- Validated building placement previews
+- Path placement and removal previews
+- Building selection and management panel
+- Live resource, population, storage, and building updates
 - Dynamic discovery of new gameplay content
-- Responsive settlement interface
-- Grouped and collapsible recipe interface
-- Accessible dynamic status indicators
 - Worker management controls
 
 </details>
@@ -110,6 +104,72 @@ The game is designed around **persistent settlement progression** rather than a 
 </details>
 
 # Recent Updates
+
+<details>
+
+<summary>Alpha v0.7.0 — The Canvas Settlement Update</summary>
+
+### Interactive Settlement Map
+
+The original table-based gameplay interface has been replaced with
+an interactive HTML5 Canvas settlement map.
+
+Buildings now occupy physical locations within the settlement,
+with individual footprints, construction sites, and terrain
+placement requirements.
+
+### Settlement Construction
+
+Players can select buildings from the construction menu and
+place them directly on the map.
+
+Placement previews indicate whether a location is suitable,
+taking into account terrain, existing buildings, construction
+sites, paths, and map boundaries.
+
+### Starting Settlement
+
+Players now begin with 10 settlers, 100 wood, 100 stone,
+and 100 wheat.
+
+Manual resource gathering has been removed in favour of
+building-based automated production.
+
+Construction tasks complete automatically.
+
+### Paths and Terrain
+
+Forests and rock formations have been introduced.
+
+Certain production buildings must be constructed near the
+appropriate natural resources.
+
+Players can also place and remove paths to organise their
+settlement layout.
+
+### Account Improvements
+
+Password recovery and password reset functionality have been added.
+
+### Settlement Reset
+
+Due to the fundamental changes introduced in this update,
+existing settlement progress will be reset.
+
+Player accounts will be retained.
+
+### Why This Matters
+
+The canvas settlement provides the foundation for graphical
+buildings, larger maps, camera controls, settler movement,
+pathfinding, and more advanced settlement planning.
+
+This update establishes the functional foundation for those
+future developments.
+
+---
+
+</details>
 
 <details>
 
@@ -147,8 +207,8 @@ The underlying simulation is also better prepared for larger settlements and fut
 
 Tools are now divided into two production tiers:
 
-* **Stone Tools** — increase production speed by **10%**
-* **Iron Tools** — increase production speed by **20%**
+- **Stone Tools** — increase production speed by **10%**
+- **Iron Tools** — increase production speed by **20%**
 
 Production buildings can be configured individually to use no tools, Stone Tools, or Iron Tools.
 
@@ -176,8 +236,8 @@ A new **Toolmaker** production building has been added.
 
 The Toolmaker produces Stone Tools from:
 
-* **2 Stone**
-* **1 Wood**
+- **2 Stone**
+- **1 Wood**
 
 This provides an early production route for Stone Tools before the settlement develops the infrastructure required for Iron Tools.
 
@@ -339,8 +399,8 @@ The Tool Shed can be constructed through the existing building recipe system.
 
 The **Build Tool Shed** recipe requires:
 
-* **10 Planks**
-* **10 Stone**
+- **10 Planks**
+- **10 Stone**
 
 Construction takes **30 seconds** to complete.
 
@@ -363,7 +423,6 @@ Tool storage is now something the player can actively expand rather than being l
 The Tool Shed provides a clear progression from producing tools to having enough storage space to maintain a larger stockpile, while keeping storage buildings separate from production buildings.
 
 </details>
-
 
 <details>
 
@@ -1027,16 +1086,16 @@ This phase focuses on establishing the core systems that future settlement-manag
 
 ### Completed
 
-* [x] Core resource management
-* [x] Resource production and consumption
-* [x] Basic storage capacity
-* [x] Worker assignment and availability
-* [x] Population capacity and housing
-* [x] Population growth and starvation mechanics
-* [x] Basic food consumption and production
-* [x] Player-facing population and food information
-* [x] Initial gameplay balancing
-* [x] Further refinement of core settlement systems
+- [x] Core resource management
+- [x] Resource production and consumption
+- [x] Basic storage capacity
+- [x] Worker assignment and availability
+- [x] Population capacity and housing
+- [x] Population growth and starvation mechanics
+- [x] Basic food consumption and production
+- [x] Player-facing population and food information
+- [x] Initial gameplay balancing
+- [x] Further refinement of core settlement systems
 
 ---
 
@@ -1050,17 +1109,17 @@ The 0.5.x development phase expands storage from a simple capacity limit into a 
 
 ### Completed / In Progress
 
-* [x] Storage expansion
-* [x] Storage buildings
-* [x] Improved storage management interface
-* [x] More meaningful storage categories
-* [x] Better handling of production when storage is unavailable
-* [x] Production buildings displaying clear idle or blocked states
-* [x] Improved player-facing automation feedback
-* [x] Better interaction between production chains and storage capacity
-* [ ] Expand storage capacity through additional storage progression
-* [ ] More advanced storage management and prioritisation
-* [x] Improve storage capacity warnings and blocked-state feedback
+- [x] Storage expansion
+- [x] Storage buildings
+- [x] Improved storage management interface
+- [x] More meaningful storage categories
+- [x] Better handling of production when storage is unavailable
+- [x] Production buildings displaying clear idle or blocked states
+- [x] Improved player-facing automation feedback
+- [x] Better interaction between production chains and storage capacity
+- [ ] Expand storage capacity through additional storage progression
+- [ ] More advanced storage management and prioritisation
+- [x] Improve storage capacity warnings and blocked-state feedback
 
 ---
 
@@ -1076,16 +1135,16 @@ This phase will introduce meaningful uses for tools, expand settlement automatio
 
 ### Planned
 
-* [x] Add building degradation
-* [x] Add building repair mechanics requiring tools
-* [x] Add tool-based worker efficiency
-* [x] Introduce tools as a resource with competing uses between production efficiency and maintenance
-* [x] Introduce additional automation options
-* [ ] Introduce child, adult and elderly population categories
-* [ ] Add population ageing between life stages
-* [ ] Add player-facing population age breakdown
-* [ ] Make adult population determine available workers
-* [ ] Make population growth depend on adult population
+- [x] Add building degradation
+- [x] Add building repair mechanics requiring tools
+- [x] Add tool-based worker efficiency
+- [x] Introduce tools as a resource with competing uses between production efficiency and maintenance
+- [x] Introduce additional automation options
+- [ ] Introduce child, adult and elderly population categories
+- [ ] Add population ageing between life stages
+- [ ] Add player-facing population age breakdown
+- [ ] Make adult population determine available workers
+- [ ] Make population growth depend on adult population
 
 ---
 
@@ -1093,16 +1152,31 @@ This phase will introduce meaningful uses for tools, expand settlement automatio
 
 <details>
 
-<summary>v0.7.x - Production & Settlement Expansion</summary>
+<summary>v0.7.x - Canvas & Settlement Expansion</summary>
 
-This phase will expand production systems and introduce additional resource and consumable choices that give the player more meaningful decisions.
+This phase introduces a spatial settlement management system
+and develops it into a more graphical town-building experience.
 
 ### Planned
 
-* [ ] Add production targets and limits
-* [ ] Expand production chains
-* [ ] Introduce more resource interactions
-* [ ] Introduce additional consumable resources and production choices
+- [x] Interactive Canvas settlement map
+- [x] Persistent building positions
+- [x] Individual building footprints
+- [x] Terrain-dependent construction
+- [x] Path placement and removal
+- [x] Live construction placement previews
+- [x] Map-based building management
+- [ ] Camera movement and zoom
+- [ ] Expanded settlement maps
+- [ ] Graphical terrain and building assets
+- [ ] Improved construction menu and settlement interface
+- [ ] Production targets and limits
+- [ ] Expanded production chains
+- [ ] Additional consumable resources and production choices
+- [ ] Agricultural crop selection
+- [ ] Natural resource depletion and regeneration
+- [ ] Settler representation and movement
+- [ ] Pathfinding and movement benefits from paths
 
 ---
 
@@ -1116,20 +1190,20 @@ This phase will focus on improving the reliability, architecture and maintainabi
 
 ### Planned
 
-* [ ] Improve simulation reliability and concurrency
-* [ ] Reduce unnecessary database queries and improve data access efficiency
-* [ ] Introduce a proper database connection pool
-* [ ] Move game logic out of middleware where appropriate
-* [ ] Move JavaScript behaviour out of EJS templates where possible
-* [ ] Improve handling of interrupted or failed actions
-* [ ] Improve consistency between server state and displayed state
-* [ ] Improve error handling and player-facing feedback
-* [ ] Improve recovery from connection or request failures
-* [ ] Improve database migration reliability
-* [ ] Improve testing coverage for important gameplay systems
-* [ ] Improve interface polish
-* [ ] Accessibility improvements
-* [ ] Performance improvements
+- [ ] Improve simulation reliability and concurrency
+- [ ] Reduce unnecessary database queries and improve data access efficiency
+- [ ] Introduce a proper database connection pool
+- [ ] Move game logic out of middleware where appropriate
+- [ ] Move JavaScript behaviour out of EJS templates where possible
+- [ ] Improve handling of interrupted or failed actions
+- [ ] Improve consistency between server state and displayed state
+- [ ] Improve error handling and player-facing feedback
+- [ ] Improve recovery from connection or request failures
+- [ ] Improve database migration reliability
+- [ ] Improve testing coverage for important gameplay systems
+- [ ] Improve interface polish
+- [ ] Accessibility improvements
+- [ ] Performance improvements
 
 ---
 
@@ -1143,16 +1217,16 @@ The first major release will represent a stable, playable version of the core re
 
 ### Goals
 
-* [ ] Core gameplay loop is stable.
-* [ ] Resource management is meaningful.
-* [ ] Storage systems are fully implemented.
-* [ ] Production chains are reliable.
-* [ ] Worker automation is reliable.
-* [ ] Population and food systems are balanced.
-* [ ] Progression provides meaningful long-term goals.
-* [ ] Major gameplay systems have appropriate testing and error handling.
-* [ ] Interface is consistent and usable across supported screen sizes.
-* [ ] No major known gameplay-breaking issues.
+- [ ] Core gameplay loop is stable.
+- [ ] Resource management is meaningful.
+- [ ] Storage systems are fully implemented.
+- [ ] Production chains are reliable.
+- [ ] Worker automation is reliable.
+- [ ] Population and food systems are balanced.
+- [ ] Progression provides meaningful long-term goals.
+- [ ] Major gameplay systems have appropriate testing and error handling.
+- [ ] Interface is consistent and usable across supported screen sizes.
+- [ ] No major known gameplay-breaking issues.
 
 ---
 
