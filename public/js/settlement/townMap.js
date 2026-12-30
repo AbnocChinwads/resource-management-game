@@ -108,6 +108,39 @@ function getConstructionPlacementError(left, top, recipe) {
   return null;
 }
 
+function getPathPlacementError(left, top, action) {
+  if (left < 0 || top < 0 || left >= columns || top >= rows) {
+    return "Invalid path position";
+  }
+
+  if (action === "place") {
+    if (!isTerrainBuildable(terrainMap, left, top, 1, 1)) {
+      return "Cannot place path: unsuitable terrain";
+    }
+
+    if (
+      overlapsExistingBuilding(left, top, 1, 1, [
+        ...drawableBuildings,
+        ...drawableConstructionSites,
+        ...drawablePaths,
+      ])
+    ) {
+      return "Cannot place path: tile occupied";
+    }
+  }
+
+  if (action === "remove") {
+    const pathExists = drawablePaths.some(
+      (path) => path.column === left && path.row === top,
+    );
+
+    if (!pathExists) {
+      return "Cannot remove path: no path here";
+    }
+  }
+  return null;
+}
+
 function getMouseTile(event) {
   const rect = canvas.getBoundingClientRect();
 
@@ -147,6 +180,34 @@ function drawConstructionPreview() {
   ctx.restore();
 }
 
+function drawPathPreview() {
+    const action = getSelectedPathAction();
+
+  if (!action || !hoveredTile) {
+    return;
+  }
+
+  const { left, top } = hoveredTile;
+
+  const placementError = getPathPlacementError(left, top, action);
+  const validColour = action === "remove" ? "orange" : "lightgreen";
+
+  const preview = {
+    column: left,
+    row: top,
+    width: 1,
+    height: 1,
+    colour: placementError === null ? validColour : "red",
+  };
+
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+
+  drawBuilding(ctx, preview, tileSize);
+
+  ctx.restore();
+}
+
 export function initialiseTownMap(refreshStats) {
   initialisePathControls();
 
@@ -176,38 +237,17 @@ export function initialiseTownMap(refreshStats) {
 
     //Path placement
     if (selectedPathAction !== null) {
-      if (left < 0 || top < 0 || left >= columns || top >= rows) {
-        console.log("Invalid path position");
+      const placementError = getPathPlacementError(
+        left,
+        top,
+        selectedPathAction,
+      );
+
+      if (placementError !== null) {
+        console.log(placementError);
         return;
       }
 
-      if (selectedPathAction === "place") {
-        if (!isTerrainBuildable(terrainMap, left, top, 1, 1)) {
-          console.log("Cannot place path: unsuitable terrain");
-          return;
-        }
-
-        if (
-          overlapsExistingBuilding(left, top, 1, 1, [
-            ...drawableBuildings,
-            ...drawableConstructionSites,
-            ...drawablePaths,
-          ])
-        ) {
-          console.log("Cannot place path: tile occupied");
-          return;
-        }
-      }
-
-      if (selectedPathAction === "remove") {
-        const pathExists = drawablePaths.some(
-          (path) => path.column === left && path.row === top,
-        );
-
-        if (!pathExists) {
-          return;
-        }
-      }
       try {
         const data = await requestPathChange(selectedPathAction, left, top);
 
@@ -407,6 +447,7 @@ function drawMap() {
     drawBuilding(ctx, site, tileSize);
   });
   drawConstructionPreview();
+  drawPathPreview();
 }
 
 drawMap();
