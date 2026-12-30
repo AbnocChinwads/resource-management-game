@@ -29,6 +29,19 @@ export function drawBuilding(ctx, building, tileSize) {
 
   ctx.fillRect(left, top, width, height);
   ctx.strokeRect(left, top, width, height);
+
+  if (building.name) {
+    ctx.save();
+
+    ctx.fillStyle = "#202020";
+    ctx.font = "12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(building.name, left + width / 2, top + height / 2, width - 4);
+
+    ctx.restore();
+  }
 }
 
 export function drawSelectedBuilding(ctx, building, tileSize) {

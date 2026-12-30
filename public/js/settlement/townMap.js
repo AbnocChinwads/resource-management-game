@@ -60,6 +60,13 @@ const tileTypes = {
     colour: "#858B90",
   },
 };
+const buildingColours = {
+  housing: "#D6B87A",
+  production: "#7BB3D1",
+  storage: "#B797CD",
+  maintenance: "#A5CAB1",
+};
+
 const drawableBuildings = [];
 let drawableConstructionSites = [];
 let drawablePaths = [];
@@ -331,7 +338,7 @@ export async function updateTownMap(data) {
       height: buildingHeight,
       row: building.map_row,
       column: building.map_column,
-      colour: "yellow",
+      colour: buildingColours[building.type] ?? "#D0D0D0",
     };
     drawableBuildings.push(drawableBuilding);
   });
