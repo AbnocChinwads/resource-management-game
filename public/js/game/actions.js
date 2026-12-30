@@ -19,6 +19,36 @@ export async function requestStartTask(recipeId, mapColumn, mapRow) {
   return res.json();
 }
 
+export async function requestPathChange(action, mapColumn, mapRow) {
+  let method;
+
+  if (action === "place") {
+    method = "POST";
+  } else if (action === "remove") {
+    method = "DELETE";
+  } else {
+    throw new Error("Invalid Path Action");
+  }
+
+  const res = await fetch("/paths", {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({
+      mapColumn,
+      mapRow,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Path request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function requestWorkerChange(buildingId, delta) {
   const res = await fetch("/update-workers", {
     method: "POST",

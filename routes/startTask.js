@@ -12,6 +12,7 @@ import {
   countNearbyTerrain,
 } from "../public/js/settlement/mapPlacement.js";
 import { createSettlementTerrain } from "../public/js/settlement/terrainMap.js";
+import { getOccupiedMapTiles } from "../services/settlementMapService.js";
 
 const router = express.Router();
 const terrainMap = createSettlementTerrain(rows, columns);
@@ -88,32 +89,7 @@ router.post("/", async (req, res) => {
         }
       }
 
-      const occupiedRes = await client.query(
-        `
-        SELECT map_column, map_row
-        FROM player_buildings
-        WHERE player_id = $1
-          AND map_column IS NOT NULL
-          AND map_row IS NOT NULL
-
-        UNION ALL
-
-        SELECT map_column, map_row
-        FROM player_tasks
-        WHERE player_id = $1
-          AND completed = FALSE
-          AND map_column IS NOT NULL
-          AND map_row IS NOT NULL
-        `,
-        [playerId],
-      );
-
-      const occupiedBuildings = occupiedRes.rows.map((building) => ({
-        column: building.map_column,
-        row: building.map_row,
-        width: buildingWidth,
-        height: buildingHeight,
-      }));
+      const occupiedBuildings = await getOccupiedMapTiles(playerId, client);
 
       if (
         overlapsExistingBuilding(

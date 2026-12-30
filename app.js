@@ -19,6 +19,7 @@ import updateWorkersRoute from "./routes/updateWorkers.js";
 import startRoute from "./routes/startTask.js";
 import buildingMaintenanceRoute from "./routes/updateMaintenance.js";
 import updateToolPolicyRoute from "./routes/updateToolPolicy.js";
+import pathsRoute from "./routes/paths.js";
 
 import { requireAdmin } from "./middleware/admin.js";
 import devRoute from "./routes/dev.js";
@@ -86,6 +87,7 @@ app.use("/update-workers", updateWorkersRoute);
 app.use("/start-task", startRoute);
 app.use("/update-maintenance", buildingMaintenanceRoute);
 app.use("/update-tool-policy", updateToolPolicyRoute);
+app.use("/paths", pathsRoute);
 app.use("/feedback", feedbackRoutes);
 app.use("/info", infoRoute);
 

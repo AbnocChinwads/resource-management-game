@@ -1,7 +1,27 @@
 import { canStartRecipe } from "../game/recipes.js";
 
 let selectedConstructionRecipeId = null;
+let selectedPathAction = null;
 let buildRecipes = [];
+
+function updateSelectionStyles() {
+  const menu = document.querySelector("#construction-menu");
+
+  menu.querySelectorAll("[data-construction-recipe-id]").forEach((button) => {
+    button.classList.toggle(
+      "active",
+      Number(button.dataset.constructionRecipeId) ===
+        selectedConstructionRecipeId,
+    );
+  });
+
+  menu.querySelectorAll("[data-path-action]").forEach((button) => {
+    button.classList.toggle(
+      "active",
+      button.dataset.pathAction === selectedPathAction,
+    );
+  });
+}
 
 export function updateConstructionMenu(data) {
   const menu = document.querySelector("#construction-menu");
@@ -37,16 +57,8 @@ export function updateConstructionMenu(data) {
           selectedConstructionRecipeId = clickedConstructionRecipeId;
         }
         console.log(selectedConstructionRecipeId);
-        const constructionButtons = menu.querySelectorAll(
-          "[data-construction-recipe-id]",
-        );
-
-        constructionButtons.forEach((button) => {
-          const isSelected =
-            Number(button.dataset.constructionRecipeId) ===
-            selectedConstructionRecipeId;
-          button.classList.toggle("active", isSelected);
-        });
+        selectedPathAction = null;
+        updateSelectionStyles();
       });
     }
 
@@ -56,10 +68,6 @@ export function updateConstructionMenu(data) {
       button.style.display = "";
     }
 
-    button.classList.toggle(
-      "active",
-      selectedConstructionRecipeId === recipe.id,
-    );
     button.disabled = !canStart;
   }
 }
@@ -69,4 +77,28 @@ export function getSelectedConstructionRecipe() {
     buildRecipes.find((recipe) => recipe.id === selectedConstructionRecipeId) ??
     null
   );
+}
+
+export function initialisePathControls() {
+  const buttons = document.querySelectorAll("[data-path-action]");
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.pathAction;
+
+      if (selectedPathAction === action) {
+        selectedPathAction = null;
+      } else {
+        selectedPathAction = action;
+      }
+
+      selectedConstructionRecipeId = null;
+
+      updateSelectionStyles();
+    });
+  });
+}
+
+export function getSelectedPathAction() {
+  return selectedPathAction;
 }

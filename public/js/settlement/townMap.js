@@ -22,11 +22,17 @@ import {
   startToolTimer,
 } from "../game/buildingProduction.js";
 import { setupMaintenanceControl } from "../game/buildingMaintenance.js";
-import { initialiseWorkerButtons, requestStartTask } from "../game/actions.js";
+import {
+  initialiseWorkerButtons,
+  requestStartTask,
+  requestPathChange,
+} from "../game/actions.js";
 import { updatePlayerDisplay } from "../game/playerDisplay.js";
 import {
   updateConstructionMenu,
   getSelectedConstructionRecipe,
+  initialisePathControls,
+  getSelectedPathAction,
 } from "./constructionMenu.js";
 
 const canvas = document.querySelector("#town-map");
@@ -56,8 +62,11 @@ const tileTypes = {
 };
 const drawableBuildings = [];
 let drawableConstructionSites = [];
+let drawablePaths = [];
 
 export function initialiseTownMap(refreshStats) {
+  initialisePathControls();
+
   canvas.addEventListener("click", async (event) => {
     const rect = canvas.getBoundingClientRect();
 
@@ -70,6 +79,56 @@ export function initialiseTownMap(refreshStats) {
 
     const selectedRecipe = getSelectedConstructionRecipe();
     const selectedRecipeId = selectedRecipe?.id;
+
+    const selectedPathAction = getSelectedPathAction();
+
+    //Path placement
+    if (selectedPathAction !== null) {
+      if (left < 0 || top < 0 || left >= columns || top >= rows) {
+        console.log("Invalid path position");
+        return;
+      }
+
+      if (selectedPathAction === "place") {
+        if (!isTerrainBuildable(terrainMap, left, top, 1, 1)) {
+          console.log("Cannot place path: unsuitable terrain");
+          return;
+        }
+
+        if (
+          overlapsExistingBuilding(left, top, 1, 1, [
+            ...drawableBuildings,
+            ...drawableConstructionSites,
+            ...drawablePaths,
+          ])
+        ) {
+          console.log("Cannot place path: tile occupied");
+          return;
+        }
+      }
+
+      if (selectedPathAction === "remove") {
+        const pathExists = drawablePaths.some(
+          (path) => path.column === left && path.row === top,
+        );
+
+        if (!pathExists) {
+          return;
+        }
+      }
+      try {
+        const data = await requestPathChange(selectedPathAction, left, top);
+
+        if (data.success) {
+          await refreshStats();
+        } else {
+          console.error(data.error);
+        }
+      } catch (err) {
+        console.error("Path request failed:", err);
+      }
+      return;
+    }
 
     // Construction placement
     if (selectedRecipeId != null) {
@@ -120,7 +179,7 @@ export function initialiseTownMap(refreshStats) {
         top,
         buildingWidth,
         buildingHeight,
-        [...drawableBuildings, ...drawableConstructionSites],
+        [...drawableBuildings, ...drawableConstructionSites, ...drawablePaths],
       );
 
       if (overlaps) {
@@ -138,8 +197,7 @@ export function initialiseTownMap(refreshStats) {
           console.error(data.error);
         }
       } catch (err) {
-        err = data.error;
-        console.log(`Construction request failed: ${err}`);
+        console.error("Construction request failed:", err);
       }
       return;
     }
@@ -236,6 +294,14 @@ export async function updateTownMap(data) {
       building.type === "maintenance" && Number(building.health) > 0,
   );
 
+  drawablePaths = data.paths.map((path) => ({
+    column: path.map_column,
+    row: path.map_row,
+    width: 1,
+    height: 1,
+    colour: tileTypes[1].colour,
+  }));
+
   drawableConstructionSites = data.tasks
     .filter((task) => task.recipe_type === "build")
     .map((task) => ({
@@ -278,6 +344,9 @@ export async function updateTownMap(data) {
 
 function drawMap() {
   drawTileMap(ctx, canvas, terrainMap, tileSize, tileTypes);
+  drawablePaths.forEach((path) => {
+    drawBuilding(ctx, path, tileSize);
+  });
   drawableBuildings.forEach((building) => {
     drawBuilding(ctx, building, tileSize);
   });
