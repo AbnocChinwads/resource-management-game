@@ -1,28 +1,29 @@
-<div id="player-status" class="row mb-4">
-    <div class="col-12 mb-3 mb-xl-0">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">Settlement Status</h5>
-            </div>
-            <div class="card-body">
-                <h5 class="mb-0">Population</h5>
-                <div id="player-population"></div>
-                <div id="player-workers"></div>
-                <div id="food-count"></div>
-                <div id="player-food-net"></div>
-                <div id="population-status"></div>
-            </div>
-            <hr class="my-0">
-            <div class="card-body">
-                <h5 class="mb-0">Resources</h5>
-                <div id="player-resources" class="d-flex flex-wrap gap-2"></div>
-            </div>
-            <hr class="my-0">
-            <div class="card-body">
-                <h5 class="mb-0">Storage</h5>
-                <div id="player-storage" class="d-flex flex-wrap gap-2"></div>
-                <div id="storage-feedback" class="alert alert-warning d-none mt-2 mb-0" role="alert"></div>
-            </div>
+<section id="player-status">
+    <div id="resource-summary"></div>
+    <details name="settlement-status">
+        <summary>Population</summary>
+
+        <div class="status-panel">
+            <div id="player-population"></div>
+            <div id="player-workers"></div>
+            <div id="food-count"></div>
+            <div id="player-food-net"></div>
+            <div id="population-status"></div>
         </div>
-    </div>
-</div>
+    </details>
+    <details name="settlement-status">
+        <summary>Resources</summary>
+
+        <div class="status-panel">
+            <div id="player-resources" class="d-flex flex-wrap gap-2"></div>
+        </div>
+    </details>
+    <details name="settlement-status">
+        <summary>Storage</summary>
+
+        <div class="status-panel">
+            <div id="player-storage" class="d-flex flex-wrap gap-2"></div>
+            <div id="storage-feedback" class="alert alert-warning d-none mt-2 mb-0" role="alert"></div>
+        </div>
+    </details>
+</section>

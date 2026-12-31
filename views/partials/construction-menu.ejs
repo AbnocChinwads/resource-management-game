@@ -1,20 +1,28 @@
-<aside id="construction-info">
-  <h5>Construction</h5>
-  <div id="construction-menu">
-    <button
-      type="button"
-      class="btn btn-outline-light m-1"
-      data-path-action="place"
-    >
-      Place Path
-    </button>
+<% const categories=[ "housing" , "food" , "forestry" , "mining" , "industry" , "storage" , "maintenance"
+  , "infrastructure" ]; %>
 
-    <button
-      type="button"
-      class="btn btn-outline-light m-1"
-      data-path-action="remove"
-    >
-      Remove Path
-    </button>
-  </div>
-</aside>
+  <aside id="construction-info">
+    <div id="construction-menu">
+      <div id="construction-requirements" hidden></div>
+      <% for (const category of categories) { %>
+        <div data-construction-group="<%= category %>">
+          <% if (category==="infrastructure" ) { %>
+            <button type="button" class="btn btn-outline-light m-1" data-path-action="place">
+              Place Path
+            </button>
+
+            <button type="button" class="btn btn-outline-light m-1" data-path-action="remove">
+              Remove Path
+            </button>
+            <% } %>
+        </div>
+        <% } %>
+    </div>
+    <div id="construction-categories">
+      <% for (const category of categories) { %>
+        <button type="button" class="btn btn-outline-light" data-construction-category="<%= category %>">
+          <%= category %>
+        </button>
+        <% } %>
+    </div>
+  </aside>

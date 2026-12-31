@@ -2,6 +2,20 @@ import { updateNetFlowElement } from "./resources.js";
 
 let latestPlayerData = null;
 
+const resourceIcons = {
+  Wheat: "bi-flower1",
+  Flour: "bi-bag-fill",
+  Bread: "bi-basket-fill",
+  Wood: "bi-tree-fill",
+  Stone: "bi-gem",
+  Ore: "bi-diamond-fill",
+  Planks: "bi-stack",
+  Charcoal: "bi-fire",
+  Iron: "bi-hexagon-fill",
+  "Stone Tools": "bi-hammer",
+  "Iron Tools": "bi-tools",
+};
+
 function formatTimer(seconds) {
   seconds = Math.floor(seconds);
   const minutes = Math.floor(seconds / 60);
@@ -178,12 +192,28 @@ function updateStorage(data) {
     .join("");
 }
 
+function updateResourceSummary(data) {
+  const resourceSummaryEl = document.getElementById("resource-summary");
+
+  if (!resourceSummaryEl) return;
+
+  resourceSummaryEl.innerHTML = data.resources
+    .map((resource) => {
+      const flow = getResourceFlowIndicator(resource.netPerMinute);
+      const icon = resourceIcons[resource.name] ?? "bi-box-seam";
+
+      return `<div class="resource-summary-item" title="${resource.name}"><i class="bi ${icon}" aria-hidden="true"></i><span class="visually-hidden">${resource.name}</span>${Number(resource.amount)} ${flow}</div>`;
+    })
+    .join("");
+}
+
 export function updatePlayerDisplay(data) {
   latestPlayerData = data;
 
   updateFoodStatus(data);
   updatePopulation(data);
   updateResources(data);
+  updateResourceSummary(data);
   updateStorage(data);
 }
 

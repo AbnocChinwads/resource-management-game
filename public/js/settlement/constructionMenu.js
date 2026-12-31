@@ -1,8 +1,53 @@
-import { canStartRecipe } from "../game/recipes.js";
+import { canStartRecipe, getRecipeRequirements } from "../game/recipes.js";
 
 let selectedConstructionRecipeId = null;
 let selectedPathAction = null;
+let selectedConstructionCategory = null;
+let latestConstructionData = null;
 let buildRecipes = [];
+
+const productionCategories = {
+  "Build Farm": "food",
+  "Build Mill": "food",
+  "Build Bakery": "food",
+  "Build Woodcutters Hut": "forestry",
+  "Build Sawmill": "forestry",
+  "Build Kiln": "forestry",
+  "Build Quarry": "mining",
+  "Build Mine": "mining",
+  "Build Smelter": "industry",
+  "Build Blacksmith": "industry",
+  "Build Toolmaker": "industry",
+};
+
+function getConstructionCategory(recipe) {
+  if (recipe.building_type != "production") {
+    return recipe.building_type;
+  }
+
+  return productionCategories[recipe.name] ?? "industry";
+}
+
+function updateCategoryVisibility() {
+  const groups = document.querySelectorAll("[data-construction-group]");
+
+  for (const group of groups) {
+    const category = group.dataset.constructionGroup;
+    const isSelected = category === selectedConstructionCategory;
+
+    group.hidden = !isSelected;
+  }
+
+  const buttons = document.querySelectorAll("[data-construction-category]");
+
+  for (const button of buttons) {
+    const isSelected =
+      button.dataset.constructionCategory === selectedConstructionCategory;
+
+    button.classList.toggle("active", isSelected);
+    button.setAttribute("aria-expanded", String(isSelected));
+  }
+}
 
 function updateSelectionStyles() {
   const menu = document.querySelector("#construction-menu");
@@ -23,14 +68,66 @@ function updateSelectionStyles() {
   });
 }
 
+function showConstructionRequirements(recipe, data) {
+  const panel = document.querySelector("#construction-requirements");
+  const requirements = getRecipeRequirements(recipe, data);
+
+  panel.innerHTML = `
+    <h6>${recipe.name}</h6>
+
+    ${requirements
+      .map((requirement) => {
+        const affordable = requirement.available >= requirement.required;
+
+        return `
+        <div class="${affordable ? "text-success" : "text-danger"}">
+          ${requirement.name}:
+          ${requirement.available} / ${requirement.required}
+        </div>
+      `;
+      })
+      .join("")}
+  `;
+
+  panel.hidden = false;
+}
+
+export function initialiseConstructionCategories() {
+  const buttons = document.querySelectorAll("[data-construction-category]");
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const category = button.dataset.constructionCategory;
+
+      if (selectedConstructionCategory === category) {
+        selectedConstructionCategory = null;
+      } else {
+        selectedConstructionCategory = category;
+      }
+
+      selectedConstructionRecipeId = null;
+      selectedPathAction = null;
+
+      updateSelectionStyles();
+      updateCategoryVisibility();
+    });
+  });
+
+  updateCategoryVisibility();
+}
+
 export function updateConstructionMenu(data) {
   const menu = document.querySelector("#construction-menu");
+  latestConstructionData = data;
 
   buildRecipes = data.recipes.filter(
     (recipe) => recipe.recipe_type === "build",
   );
 
   for (const recipe of buildRecipes) {
+    const category = getConstructionCategory(recipe);
+
+    const group = menu.querySelector(`[data-construction-group="${category}"]`);
     const canStart = canStartRecipe(recipe, data);
 
     if (!canStart && selectedConstructionRecipeId === recipe.id) {
@@ -46,7 +143,14 @@ export function updateConstructionMenu(data) {
       button.dataset.constructionRecipeId = recipe.id;
       button.classList.add("btn", "btn-outline-light", "m-1");
       button.textContent = recipe.name;
-      menu.appendChild(button);
+      group.appendChild(button);
+      button.addEventListener("mouseenter", () => {
+        showConstructionRequirements(recipe, latestConstructionData);
+      });
+
+      button.addEventListener("mouseleave", () => {
+        document.querySelector("#construction-requirements").hidden = true;
+      });
       button.addEventListener("click", () => {
         const clickedConstructionRecipeId = Number(
           button.dataset.constructionRecipeId,
@@ -56,7 +160,6 @@ export function updateConstructionMenu(data) {
         } else {
           selectedConstructionRecipeId = clickedConstructionRecipeId;
         }
-        console.log(selectedConstructionRecipeId);
         selectedPathAction = null;
         updateSelectionStyles();
       });

@@ -1,24 +1,12 @@
 export function canStartRecipe(recipe, data) {
-  const recipeInputs = data.recipeInputs;
-  const inputs = recipeInputs.filter((input) => input.recipe_id === recipe.id);
-  const resources = data.resources;
-  const buildings = data.buildings;
-  let canStart = true;
+  const requirements = getRecipeRequirements(recipe, data);
 
-  inputs.forEach((input) => {
-    const resource = resources.find(
-      (r) => r.resource_type_id === input.resource_type_id,
-    );
-
-    const amount = resource?.amount ?? 0;
-
-    if (amount < input.amount) {
-      canStart = false;
-    }
-  });
+  let canStart = requirements.every(
+    (requirement) => requirement.available >= requirement.required,
+  );
 
   if (recipe.required_building_id) {
-    const hasBuilding = buildings.some(
+    const hasBuilding = data.buildings.some(
       (b) => b.building_id === recipe.required_building_id,
     );
 
@@ -28,4 +16,22 @@ export function canStartRecipe(recipe, data) {
   }
 
   return canStart;
+}
+
+export function getRecipeRequirements(recipe, data) {
+  const inputs = data.recipeInputs.filter(
+    (input) => input.recipe_id === recipe.id,
+  );
+
+  return inputs.map((input) => {
+    const resource = data.resources.find(
+      (r) => r.resource_type_id === input.resource_type_id,
+    );
+
+    return {
+      name: input.name,
+      required: Number(input.amount),
+      available: Number(resource?.amount ?? 0),
+    };
+  });
 }

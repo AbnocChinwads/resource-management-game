@@ -28,6 +28,7 @@ import {
   getSelectedConstructionRecipe,
   initialisePathControls,
   getSelectedPathAction,
+  initialiseConstructionCategories,
 } from "./constructionMenu.js";
 
 const canvas = document.querySelector("#town-map");
@@ -181,7 +182,7 @@ function drawConstructionPreview() {
 }
 
 function drawPathPreview() {
-    const action = getSelectedPathAction();
+  const action = getSelectedPathAction();
 
   if (!action || !hoveredTile) {
     return;
@@ -210,6 +211,7 @@ function drawPathPreview() {
 
 export function initialiseTownMap(refreshStats) {
   initialisePathControls();
+  initialiseConstructionCategories();
 
   canvas.addEventListener("mousemove", (event) => {
     const tile = getMouseTile(event);
