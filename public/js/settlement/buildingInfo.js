@@ -96,9 +96,11 @@ function updateBuildingTools(building) {
 }
 
 export function updateBuildingInfo(building, maintenanceAvailable) {
+  const buildingInfoPanel = document.querySelector("#building-info");
   const buildingName = document.querySelector("#building-name");
   const buildingNumber = document.querySelector("#building-number");
 
+  buildingInfoPanel.classList.toggle("d-none", building == null);
   if (building != null) {
     buildingName.textContent = building.name;
     buildingNumber.textContent = `#${building.building_number}`;
