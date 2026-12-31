@@ -1,4 +1,5 @@
 import { canStartRecipe, getRecipeRequirements } from "../game/recipes.js";
+import { getResourceIcon } from "../game/resourceIcons.js";
 
 let selectedConstructionRecipeId = null;
 let selectedPathAction = null;
@@ -30,7 +31,7 @@ function getConstructionCategory(recipe) {
 
 function updateCategoryVisibility() {
   const groups = document.querySelectorAll("[data-construction-group]");
-  
+
   document.querySelector("#construction-requirements").hidden = true;
 
   for (const group of groups) {
@@ -80,10 +81,11 @@ function showConstructionRequirements(recipe, data) {
     ${requirements
       .map((requirement) => {
         const affordable = requirement.available >= requirement.required;
+        const icon = getResourceIcon(requirement.name);
 
         return `
         <div class="${affordable ? "text-success" : "text-danger"}">
-          ${requirement.name}:
+          <i class="bi ${icon} me-2" aria-hidden="true"></i>${requirement.name}:
           ${requirement.available} / ${requirement.required}
         </div>
       `;
@@ -91,12 +93,29 @@ function showConstructionRequirements(recipe, data) {
       .join("")}
   `;
 
+  panel.dataset.recipeId = recipe.id;
   panel.hidden = false;
+}
+
+function updateDisplayedRequirements(data) {
+  const panel = document.querySelector("#construction-requirements");
+
+  if (panel.hidden) {
+    return;
+  }
+
+  const recipeId = Number(panel.dataset.recipeId);
+  const recipe = buildRecipes.find((recipe) => recipe.id === recipeId) ??
+    null
+
+  if (recipe) {
+    showConstructionRequirements(recipe, data);
+  }
 }
 
 export function initialiseConstructionCategories() {
   const buttons = document.querySelectorAll("[data-construction-category]");
-  
+
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest("#construction-info")) {
       document.querySelector("#construction-requirements").hidden = true;
@@ -195,6 +214,9 @@ export function updateConstructionMenu(data) {
     button.classList.toggle("construction-unavailable", !canStart);
     button.setAttribute("aria-disabled", String(!canStart));
   }
+
+  updateSelectionStyles();
+  updateDisplayedRequirements(data);
 }
 
 export function getSelectedConstructionRecipe() {

@@ -1,20 +1,7 @@
 import { updateNetFlowElement } from "./resources.js";
+import { getResourceIcon } from "./resourceIcons.js";
 
 let latestPlayerData = null;
-
-const resourceIcons = {
-  Wheat: "bi-flower1",
-  Flour: "bi-bag-fill",
-  Bread: "bi-basket-fill",
-  Wood: "bi-tree-fill",
-  Stone: "bi-gem",
-  Ore: "bi-diamond-fill",
-  Planks: "bi-stack",
-  Charcoal: "bi-fire",
-  Iron: "bi-hexagon-fill",
-  "Stone Tools": "bi-hammer",
-  "Iron Tools": "bi-tools",
-};
 
 function formatTimer(seconds) {
   seconds = Math.floor(seconds);
@@ -200,7 +187,7 @@ function updateResourceSummary(data) {
   resourceSummaryEl.innerHTML = data.resources
     .map((resource) => {
       const flow = getResourceFlowIndicator(resource.netPerMinute);
-      const icon = resourceIcons[resource.name] ?? "bi-box-seam";
+      const icon = getResourceIcon(resource.name);
 
       return `<div class="resource-summary-item" title="${resource.name}"><i class="bi ${icon}" aria-hidden="true"></i><span class="visually-hidden">${resource.name}</span>${Number(resource.amount)} ${flow}</div>`;
     })
