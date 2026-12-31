@@ -30,6 +30,8 @@ function getConstructionCategory(recipe) {
 
 function updateCategoryVisibility() {
   const groups = document.querySelectorAll("[data-construction-group]");
+  
+  document.querySelector("#construction-requirements").hidden = true;
 
   for (const group of groups) {
     const category = group.dataset.constructionGroup;
@@ -94,6 +96,12 @@ function showConstructionRequirements(recipe, data) {
 
 export function initialiseConstructionCategories() {
   const buttons = document.querySelectorAll("[data-construction-category]");
+  
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest("#construction-info")) {
+      document.querySelector("#construction-requirements").hidden = true;
+    }
+  });
 
   buttons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -144,14 +152,27 @@ export function updateConstructionMenu(data) {
       button.classList.add("btn", "btn-outline-light", "m-1");
       button.textContent = recipe.name;
       group.appendChild(button);
-      button.addEventListener("mouseenter", () => {
-        showConstructionRequirements(recipe, latestConstructionData);
+      button.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") {
+          showConstructionRequirements(recipe, latestConstructionData);
+        }
       });
 
-      button.addEventListener("mouseleave", () => {
-        document.querySelector("#construction-requirements").hidden = true;
+      button.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") {
+          document.querySelector("#construction-requirements").hidden = true;
+        }
       });
       button.addEventListener("click", () => {
+        showConstructionRequirements(recipe, latestConstructionData);
+        if (!canStartRecipe(recipe, latestConstructionData)) {
+          selectedConstructionRecipeId = null;
+          selectedPathAction = null;
+
+          updateSelectionStyles();
+
+          return;
+        }
         const clickedConstructionRecipeId = Number(
           button.dataset.constructionRecipeId,
         );
@@ -171,7 +192,8 @@ export function updateConstructionMenu(data) {
       button.style.display = "";
     }
 
-    button.disabled = !canStart;
+    button.classList.toggle("construction-unavailable", !canStart);
+    button.setAttribute("aria-disabled", String(!canStart));
   }
 }
 

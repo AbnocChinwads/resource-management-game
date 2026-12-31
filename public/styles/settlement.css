@@ -153,6 +153,22 @@
   text-transform: capitalize;
 }
 
+#construction-requirements {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background-color: #252525;
+  border: 1px solid #555;
+  border-radius: 0.5rem;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+#construction-requirements h6 {
+  margin-bottom: 0.4rem;
+}
+
 #construction-menu {
   position: absolute;
   bottom: calc(100% + 0.5rem);
@@ -175,6 +191,10 @@
 #construction-menu .btn-outline-light:not(.active):is(:hover, :focus) {
   background-color: rgba(248, 249, 250, 0.15);
   color: #f8f9fa;
+}
+
+.construction-unavailable {
+  opacity: 0.45;
 }
 
 /* MAINTENANCE SWITCH */
